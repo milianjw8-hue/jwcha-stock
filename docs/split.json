@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-03 21:09 KST",
+ "asof": "2026-12-04 10:48 KST",
  "n_tranches": 6,
  "pyramid": [
   1.0,
@@ -18,7 +18,7 @@
    "anchor": 716.2,
    "anchor_type": "high",
    "ma20": 675.0735,
-   "ma200": 672.9163,
+   "ma200": 672.9162,
    "below_ma200": false,
    "gap_effective": 0.035,
    "up_day": true,
@@ -123,11 +123,11 @@
   {
    "symbol": "SCHD",
    "label": "SCHD",
-   "close": 35.58,
-   "chg_pct": -0.06,
+   "close": 35.59,
+   "chg_pct": -0.03,
    "anchor": 36.21,
    "anchor_type": "high",
-   "ma20": 35.317,
+   "ma20": 35.3175,
    "ma200": 32.6154,
    "below_ma200": false,
    "gap_effective": 0.028,
@@ -178,12 +178,12 @@
   {
    "symbol": "KRW=X",
    "label": "USD/KRW",
-   "close": 1318.33,
-   "chg_pct": -0.69,
-   "anchor": 1364.2445,
+   "close": 1322.6,
+   "chg_pct": -0.22,
+   "anchor": 1364.3448,
    "anchor_type": "mean",
-   "ma20": 1337.8845,
-   "ma200": 1434.2567,
+   "ma20": 1336.56,
+   "ma200": 1433.7443,
    "below_ma200": true,
    "gap_effective": 0.018,
    "up_day": false,
@@ -194,37 +194,37 @@
    "levels": [
     {
      "k": 1,
-     "price": 1339.6881,
+     "price": 1339.7866,
      "reached": true,
      "weight": 1.0
     },
     {
      "k": 2,
-     "price": 1315.1317,
+     "price": 1315.2284,
      "reached": false,
      "weight": 1.1
     },
     {
      "k": 3,
-     "price": 1290.5753,
+     "price": 1290.6702,
      "reached": false,
      "weight": 1.2
     },
     {
      "k": 4,
-     "price": 1266.0189,
+     "price": 1266.112,
      "reached": false,
      "weight": 1.3
     },
     {
      "k": 5,
-     "price": 1241.4625,
+     "price": 1241.5538,
      "reached": false,
      "weight": 1.45
     },
     {
      "k": 6,
-     "price": 1216.9061,
+     "price": 1216.9956,
      "reached": false,
      "weight": 1.6
     }
