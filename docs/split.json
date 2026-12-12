@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-11 11:08 KST",
+ "asof": "2026-12-12 11:29 KST",
  "n_tranches": 6,
  "pyramid": [
   1.0,
@@ -13,17 +13,17 @@
   {
    "symbol": "VOO",
    "label": "VOO",
-   "close": 646.73,
-   "chg_pct": -2.91,
+   "close": 648.43,
+   "chg_pct": 0.26,
    "anchor": 716.2,
    "anchor_type": "high",
-   "ma20": 669.137,
-   "ma200": 673.8022,
+   "ma20": 666.7585,
+   "ma200": 673.9018,
    "below_ma200": true,
    "gap_effective": 0.0525,
-   "up_day": false,
+   "up_day": true,
    "active_k": 1,
-   "buy_signal": false,
+   "buy_signal": true,
    "target_pct": 0.045,
    "core_frac": 0.6,
    "levels": [
@@ -68,17 +68,17 @@
   {
    "symbol": "QQQ",
    "label": "QQQ",
-   "close": 632.6,
-   "chg_pct": -3.23,
+   "close": 640.57,
+   "chg_pct": 1.26,
    "anchor": 759.66,
    "anchor_type": "high",
-   "ma20": 653.749,
-   "ma200": 685.1026,
+   "ma20": 651.369,
+   "ma200": 685.2696,
    "below_ma200": true,
    "gap_effective": 0.075,
-   "up_day": false,
+   "up_day": true,
    "active_k": 2,
-   "buy_signal": false,
+   "buy_signal": true,
    "target_pct": 0.065,
    "core_frac": 0.6,
    "levels": [
@@ -123,12 +123,12 @@
   {
    "symbol": "SCHD",
    "label": "SCHD",
-   "close": 34.35,
-   "chg_pct": -2.36,
+   "close": 34.02,
+   "chg_pct": -0.96,
    "anchor": 35.925,
    "anchor_type": "high",
-   "ma20": 34.9771,
-   "ma200": 32.4716,
+   "ma20": 34.8957,
+   "ma200": 32.4891,
    "below_ma200": false,
    "gap_effective": 0.028,
    "up_day": false,
@@ -178,53 +178,53 @@
   {
    "symbol": "KRW=X",
    "label": "USD/KRW",
-   "close": 1324.11,
-   "chg_pct": 0.53,
-   "anchor": 1364.7927,
+   "close": 1323.7,
+   "chg_pct": -0.17,
+   "anchor": 1364.8946,
    "anchor_type": "mean",
-   "ma20": 1329.6295,
-   "ma200": 1430.0732,
+   "ma20": 1329.242,
+   "ma200": 1429.2813,
    "below_ma200": true,
    "gap_effective": 0.018,
-   "up_day": true,
+   "up_day": false,
    "active_k": 1,
-   "buy_signal": true,
+   "buy_signal": false,
    "target_pct": 0.015,
    "core_frac": 0.0,
    "levels": [
     {
      "k": 1,
-     "price": 1340.2264,
+     "price": 1340.3265,
      "reached": true,
      "weight": 1.0
     },
     {
      "k": 2,
-     "price": 1315.6601,
+     "price": 1315.7584,
      "reached": false,
      "weight": 1.1
     },
     {
      "k": 3,
-     "price": 1291.0939,
+     "price": 1291.1903,
      "reached": false,
      "weight": 1.2
     },
     {
      "k": 4,
-     "price": 1266.5276,
+     "price": 1266.6222,
      "reached": false,
      "weight": 1.3
     },
     {
      "k": 5,
-     "price": 1241.9613,
+     "price": 1242.0541,
      "reached": false,
      "weight": 1.45
     },
     {
      "k": 6,
-     "price": 1217.3951,
+     "price": 1217.486,
      "reached": false,
      "weight": 1.6
     }
