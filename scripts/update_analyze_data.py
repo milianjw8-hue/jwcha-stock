@@ -169,6 +169,31 @@ def naver_name(code: str) -> str:
         return ""
 
 
+def kind_rows(url: str) -> dict[str, list]:
+    """KIND 상장법인 목록 다운로드(HTML 표)를 {코드: [이름, 업종]} 으로 읽는다."""
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://kind.krx.co.kr/"})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        raw = r.read()
+    html = raw.decode("euc-kr", errors="replace")
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.S | re.I)
+    cell = lambda row: [re.sub(r"<[^>]+>|&nbsp;", "", c).strip() for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, flags=re.S | re.I)]
+    head = cell(rows[0])
+    i_name, i_code = head.index("회사명"), head.index("종목코드")
+    i_sec = head.index("업종") if "업종" in head else None
+    items: dict[str, list] = {}
+    for row in rows[1:]:
+        c = cell(row)
+        if len(c) <= max(i_name, i_code):
+            continue
+        code = c[i_code].zfill(6)
+        if KR_RE.match(code):
+            items[code] = [clean_name(c[i_name]), clean_name(c[i_sec]) if i_sec is not None and i_sec < len(c) else ""]
+    return items
+
+
+KOSDAQ: set[str] = set()   # refresh_kr_names 가 채운다
+
+
 def refresh_kr_names() -> dict[str, str]:
     """KIND 상장법인 목록으로 {코드: 이름} 표를 만든다. 일주일에 한 번만 다시 받는다.
 
@@ -178,40 +203,45 @@ def refresh_kr_names() -> dict[str, str]:
     try:
         old = json.loads(KR_NAMES.read_text(encoding="utf-8"))
         age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(old["fetchedAt"])
-        if age < KR_NAMES_MAX_AGE and old.get("items"):
+        # markets 표시가 없는 옛 파일은 시장(코스피·코스닥) 구분을 채우려고 다시 받는다
+        if age < KR_NAMES_MAX_AGE and old.get("items") and old.get("markets"):
+            KOSDAQ.update(k for k, v in old["items"].items() if len(v) > 2 and v[2] == "KQ")
             return {k: v[0] for k, v in old["items"].items()}
     except (OSError, json.JSONDecodeError, KeyError, ValueError, TypeError):
         pass
     try:
-        req = urllib.request.Request(KIND_URL, headers={"User-Agent": UA, "Referer": "https://kind.krx.co.kr/"})
-        with urllib.request.urlopen(req, timeout=40) as r:
-            raw = r.read()
-        html = raw.decode("euc-kr", errors="replace")
-        rows = re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.S | re.I)
-        cell = lambda row: [re.sub(r"<[^>]+>|&nbsp;", "", c).strip() for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, flags=re.S | re.I)]
-        head = cell(rows[0])
-        i_name, i_code = head.index("회사명"), head.index("종목코드")
-        i_sec = head.index("업종") if "업종" in head else None
-        items = {}
-        for row in rows[1:]:
-            c = cell(row)
-            if len(c) <= max(i_name, i_code):
-                continue
-            code = c[i_code].zfill(6)
-            if KR_RE.match(code):
-                items[code] = [clean_name(c[i_name]), clean_name(c[i_sec]) if i_sec is not None and i_sec < len(c) else ""]
+        items = kind_rows(KIND_URL)
         if len(items) < 1000:
             raise ValueError(f"목록이 {len(items)}개뿐이다")
+        # 코스닥 목록을 따로 받아 시장을 표시한다 (야후 심볼 .KQ, 점검표의 기준 지수). 실패하면 표시 없이 간다.
+        markets = False
+        try:
+            kq = kind_rows(KIND_URL + "&marketType=kosdaqMkt")
+            if 300 < len(kq) < len(items):
+                for code in kq:
+                    if code in items:
+                        items[code] = items[code][:2] + ["KQ"]
+                markets = True
+                print(f"코스닥 종목 표시: {sum(1 for v in items.values() if len(v) > 2)}개")
+            else:
+                print(f"코스닥 목록이 이상해 시장 표시를 건너뜀 ({len(kq)}개)")
+        except Exception as e:  # noqa: BLE001
+            print(f"코스닥 목록 받기 실패 (시장 표시 없이 진행): {e}")
         KR_NAMES.write_text(json.dumps({
             "fetchedAt": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
             "source": "KRX KIND 상장법인 목록 (회사명, 업종)",
+            "markets": markets,
             "items": dict(sorted(items.items())),
         }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
         print(f"국내 종목 이름표 갱신: {len(items)}개")
+        KOSDAQ.update(k for k, v in items.items() if len(v) > 2)
         return {k: v[0] for k, v in items.items()}
     except Exception as e:  # noqa: BLE001 — 이름표는 없어도 분석은 된다
         print(f"국내 종목 이름표 갱신 실패 (지난 파일 사용): {e}")
-        return {k: v[0] for k, v in (old.get("items") or {}).items()} if isinstance(old, dict) else {}
+        if not isinstance(old, dict):
+            return {}
+        KOSDAQ.update(k for k, v in (old.get("items") or {}).items() if len(v) > 2 and v[2] == "KQ")
+        return {k: v[0] for k, v in (old.get("items") or {}).items()}
 
 
 def fetch_item(cid: str) -> tuple[str, dict]:
@@ -221,7 +251,8 @@ def fetch_item(cid: str) -> tuple[str, dict]:
         return sym, to_bars(fetch_yahoo(sym))
     if market_of(cid) == "kr":
         last: Exception | None = None
-        for suffix in (".KS", ".KQ"):  # 코스피에 없으면 코스닥
+        # KIND 목록에서 코스닥으로 표시된 종목은 .KQ 를 먼저 (야후가 .KS 로도 자료를 주는 경우가 있어서)
+        for suffix in ((".KQ", ".KS") if cid in KOSDAQ else (".KS", ".KQ")):
             try:
                 return cid + suffix, to_bars(fetch_yahoo(cid + suffix))
             except Exception as e:  # noqa: BLE001

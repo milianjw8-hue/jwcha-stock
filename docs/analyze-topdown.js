@@ -128,6 +128,12 @@ function stage1(ctx, ans, cfg) {
   var aS = ctx.indices.map(function (x) { return x.series ? aboveState(x.series.c) : "unknown"; });
   var mS = ctx.indices.map(function (x) { return x.series ? maState(x.series.c, 5, 20, 60) : "unknown"; });
   var items = [], cy = ctx.cycle || null, hl = ctx.health || null;
+  // 지수 자료가 종목보다 늦게 끝나면 알린다 (야후의 국내 지수 일봉이 하루 늦게 채워지는 날이 있다). 판정에는 넣지 않는다.
+  var sd = ctx.stock && ctx.stock.series && ctx.stock.series.d, sAsof = sd && sd[sd.length - 1];
+  var lag = idx.filter(function (x) { var d = x.series.d; return sAsof && d && d.length && d[d.length - 1] < sAsof; });
+  if (lag.length) items.push(item("m_date", "지수 자료 기준일", "auto", "na",
+    lag.map(function (x) { return x.name + " " + x.series.d[x.series.d.length - 1]; }).join(" · ") + " 종가까지예요. 종목은 " + sAsof +
+    " 종가라 시장 판정이 하루 이상 늦을 수 있어요."));
   if (hl && hl.ok) items.push(item("h0", "첫 번째 규칙 · 건강한 시장 (" + hl.name + ")", "auto",
     hl.level === "buy" ? "ok" : hl.level === "careful" ? "warn" : "no", hl.text + " · " + hl.path.text));
   if (cy && cy.ok) items.push(item("m0", "시장 국면 (" + cy.name + ")", "auto",
