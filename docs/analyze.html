@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
+<title>종목·지수 분석 — 스윙 콘솔</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0A1A22">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<style>
+body{padding-bottom:28px}
+.back{flex:none;color:var(--dim);text-decoration:none;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;min-height:32px;display:flex;align-items:center}
+.srch{display:flex;gap:8px}
+.srch input{flex:1;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px;min-height:44px;font-family:inherit}
+.srch input:focus{outline:none;border-color:var(--accent)}
+.srch button{flex:none;width:auto;margin:0;padding:0 18px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:99px;padding:6px 11px;font-size:12.5px;font-family:inherit;cursor:pointer;min-height:34px}
+.quick button small{color:var(--dim);margin-left:4px}
+.sugg{display:grid;gap:4px;margin-top:6px}
+.sugg button{text-align:left;border:none;background:var(--panel2);color:var(--text);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px;cursor:pointer}
+.sugg button b{font-family:'JetBrains Mono',monospace;margin-right:8px;color:var(--dim);font-weight:500}
+.status{font-size:11.5px;color:var(--dim);margin:8px 0 0}
+.status.err{color:var(--warn)}
+.ttl{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.ttl .nm{font-size:18px;font-weight:700}
+.ttl .cd{font-family:'JetBrains Mono',monospace;color:var(--dim);font-size:12px}
+.ttl .px{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;text-align:right}
+.ttl .px small{display:block;font-size:11.5px;font-weight:400}
+.head{border-radius:11px;padding:11px 13px;font-weight:600;font-size:14px;margin-bottom:6px}
+.head.good{background:rgba(46,212,122,.14);color:#B8F0D2;border:1px solid rgba(46,212,122,.35)}
+.head.warn{background:rgba(242,179,61,.14);color:#FFDDA6;border:1px solid rgba(242,179,61,.4)}
+.head.bad{background:rgba(255,91,110,.13);color:#FFC3CB;border:1px solid rgba(255,91,110,.4)}
+.head.neutral{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.sec{border-top:1px solid var(--line);padding:11px 0 4px}
+.sec h3{font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:8px;font-weight:600}
+.sec h3 .st{margin-left:auto}
+.sec p{font-size:12.5px;color:var(--dim);margin:4px 0}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12.5px;margin:6px 0}
+.kv span:nth-child(odd){color:var(--dim)}
+.kv span:nth-child(even){font-family:'JetBrains Mono',monospace;text-align:right}
+.sig{background:var(--panel2);border-radius:9px;padding:9px 11px;margin:6px 0;font-size:12.5px;border-left:3px solid var(--line)}
+.sig.buy{border-left-color:var(--up)} .sig.sell{border-left-color:var(--bad)}
+.sig b{font-size:13px}
+.sig .when{float:right;color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:11px}
+.sig .cf{display:block;color:var(--warn);margin-top:3px}
+.parts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tog{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tog .seg{flex:none}
+canvas#ac{display:block;width:100%;height:380px;touch-action:pan-y}
+.cfg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cfg .f{margin:0}
+.cfg .f input{font-size:14px;padding:8px;min-height:38px}
+details summary{cursor:pointer;font-size:13px;color:var(--dim);padding:6px 0;min-height:36px}
+.small{font-size:11.5px;color:var(--dim);line-height:1.6}
+a.lnk{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>종목·지수 분석</h1>
+    <a class="back" href="journal.html">매매일지</a>
+    <a class="back" href="index.html">← 콘솔</a>
+  </div>
+  <p class="asof">일봉·지연 시세 기준 판정 · 실시간 아님</p>
+</header>
+
+<main>
+<section class="card">
+  <div class="srch">
+    <input id="q" type="text" placeholder="005930, 삼성전자, NVDA, 코스피" autocomplete="off" enterkeyhint="search" aria-label="종목 코드나 이름, 지수">
+    <button class="act" id="go">분석</button>
+  </div>
+  <div class="sugg" id="sugg"></div>
+  <div class="quick" id="quick"></div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+</section>
+
+<section class="card" id="need" hidden>
+  <h2>자료 요청</h2>
+  <p class="note" id="need-msg"></p>
+  <button class="act" id="req-go" hidden>바로 요청하기</button>
+  <button class="act ghost" id="req-gh">GitHub에서 요청하기</button>
+  <p class="small" id="req-help">GitHub 앱이나 웹에서 <b>Run workflow</b>를 누르고 <b>추가할 코드</b> 칸에 코드를 넣어 실행하면 됩니다. 실행 뒤 1~3분, 화면 반영까지 1~2분이 더 걸려요. 한 번 추가한 코드는 평일마다 자동으로 갱신돼요.</p>
+</section>
+
+<div id="result" hidden>
+<section class="card">
+  <div class="ttl"><span class="nm" id="r-name"></span><span class="cd" id="r-code"></span><span class="px" id="r-px"></span></div>
+  <div class="head" id="r-head"></div>
+  <p class="small" id="r-asof"></p>
+
+  <div class="sec">
+    <h3>1. 추세 필터 <span class="st" id="s-trend"></span></h3>
+    <div class="kv" id="k-trend"></div>
+  </div>
+  <div class="sec">
+    <h3>2. 거래량 4분면 <span class="st" id="s-vol"></span></h3>
+    <p id="p-vol"></p>
+    <div class="kv" id="k-vol"></div>
+    <p id="p-trans"></p>
+  </div>
+  <div class="sec">
+    <h3>3. 그랜빌 8신호 (200일선)</h3>
+    <div id="g-list"></div>
+  </div>
+  <div class="sec">
+    <h3>4. 하이킨아시 · 3박자 <span class="st" id="s-tri"></span></h3>
+    <div class="kv" id="k-ha"></div>
+    <div class="parts" id="t-parts"></div>
+    <p id="p-tri"></p>
+  </div>
+  <div class="sec">
+    <h3>5. 경계 신호 <span class="st" id="s-warn"></span></h3>
+    <div id="w-list"></div>
+  </div>
+  <button class="act ghost" id="to-journal">이 판정으로 매매일지 쓰기</button>
+</section>
+
+<div class="chartwrap">
+  <div class="tog">
+    <div class="seg" id="ct"><button data-v="candle" class="on">캔들</button><button data-v="ha">하이킨아시</button></div>
+    <div class="seg" id="cp"><button data-v="60">60일</button><button data-v="120" class="on">120일</button><button data-v="250">250일</button></div>
+  </div>
+  <canvas id="ac" aria-label="일봉 차트와 거래량"></canvas>
+  <div class="legend">
+    <span><i style="background:#F2B33D"></i>200일선</span>
+    <span><i style="background:#8FAEB8"></i>20일선</span>
+    <span><i style="background:#B98CFF"></i>거래량 20일 평균</span>
+    <span>▲ 매수 신호 · ▼ 매도 신호 · 3 = 3박자</span>
+  </div>
+</div>
+
+<section class="card" id="cy-card">
+  <h2>시장 국면</h2>
+  <p class="small">지수마다 상승 초기·상승 중기·상승 과열·조정·침체 중 가장 많이 맞는 국면을 골라요. 절반도 안 맞으면 '애매'로 두고 점검표 1단계에 반영하지 않아요.</p>
+  <div id="cy-body"><p class="small">계산 중…</p></div>
+</section>
+
+<section class="card" id="td-card">
+  <h2>탑다운 5단계 점검표</h2>
+  <div id="td-body"><p class="small">계산 중…</p></div>
+</section>
+</div>
+
+<section class="card">
+  <details>
+    <summary>트레이더 생존 원칙 20가지 한눈에 보기</summary>
+    <div id="pr-body"></div>
+    <p class="small">매매일지의 원칙 셀프체크가 이 20가지로 되어 있어요. 자동으로 확인할 수 있는 원칙은 일지에 미리 채워 둬요.</p>
+  </details>
+</section>
+
+<section class="card">
+  <details>
+    <summary>판정 기준값 바꾸기</summary>
+    <p class="small">책에 나온 값(거래량 1.5배·2~3배·5배, 하이킨아시 계산식, 이격도 115, 거래대금 50억, 손익비 1:2, 비중 10~20%·최대 30%, 계좌 손실 2%)을 뺀 나머지는 예시값이에요. 과거 자료로 검증한 뒤 바꿔 쓰세요. 이 기기에만 저장돼요.</p>
+    <div class="cfg" id="cfg"></div>
+    <div class="btnrow"><button class="act" id="cfg-save">저장하고 다시 판정</button><button class="act ghost" id="cfg-reset">기본값</button></div>
+  </details>
+</section>
+
+<section class="card">
+  <details>
+    <summary>바로 요청하기 설정 (선택)</summary>
+    <p class="small">GitHub 토큰을 넣어 두면, 자료가 없는 코드를 이 화면에서 한 번에 요청할 수 있어요.
+      <b>Fine-grained token</b>으로 만들고 저장소는 이 저장소 하나만, 권한은 <b>Actions: Read and write</b>만 주세요.
+      토큰은 이 기기 브라우저에만 저장되고 저장소에는 올라가지 않아요. 같은 github.io 주소의 다른 내 페이지도 이 저장 공간을 볼 수 있다는 점은 알아 두세요.</p>
+    <div class="f"><label for="tok">토큰</label><input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+    <div class="btnrow"><button class="act" id="tok-save">저장</button><button class="act danger" id="tok-del">지우기</button></div>
+  </details>
+</section>
+
+<p class="disc">이 화면은 책의 규칙을 숫자로 옮겨 현재 상태를 보여주는 참고 도구예요. 매매 신호나 수익을 보장하지 않으며, 시세는 일봉·지연 자료라 장중 가격과 다를 수 있어요. 투자 판단과 책임은 본인에게 있어요.</p>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="analyze-engine.js"></script>
+<script src="analyze-data.js"></script>
+<script src="analyze-cycle.js"></script>
+<script src="analyze-topdown.js"></script>
+<script src="analyze-principles.js"></script>
+<script src="analyze-ui.js"></script>
+<script>
+(function () {
+"use strict";
+var E = window.AnalyzeEngine, A = window.AnalyzeData, C = window.AnalyzeCycle, T = window.AnalyzeTopDown, P = window.AnalyzePrinciples, U = window.AnalyzeUI;
+U.injectCSS();
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { var d = document.createElement("div"); d.textContent = String(s == null ? "" : s); return d.innerHTML; }
+function nf(n, dg) { return (n == null || !isFinite(n)) ? "—" : Number(n).toLocaleString("ko-KR", { maximumFractionDigits: dg == null ? 2 : dg }); }
+function pf(n, dg) { return (n == null || !isFinite(n)) ? "—" : (n >= 0 ? "+" : "") + Number(n).toFixed(dg == null ? 2 : dg) + "%"; }
+var toastT;
+function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2400); }
+function status(m, err) { $("status").textContent = m || ""; $("status").className = "status" + (err ? " err" : ""); }
+
+var cur = { item: null, series: null, res: null, type: "candle", span: 120 };
+
+// ── 빠른 선택 ──
+function renderQuick() {
+  A.loadList().then(function (L) {
+    var items = (L.items || []).slice().sort(function (a, b) {
+      var o = { watchlist: 0, holding: 1, scan: 2 }; return (o[a.from] || 9) - (o[b.from] || 9);
+    });
+    var tag = { watchlist: "", holding: "보유", scan: "후보" };
+    $("quick").innerHTML = items.slice(0, 24).map(function (x) {
+      return '<button data-id="' + esc(x.id) + '">' + esc(x.name || x.id) + (tag[x.from] ? "<small>" + tag[x.from] + "</small>" : "") + "</button>";
+    }).join("") || '<span class="small">아직 받은 자료가 없어요. Actions의 \'분석 자료 갱신\'이 한 번 돌면 지수 4개가 보여요.</span>';
+    if (L.fetchedAt) status("자료 갱신: " + new Date(L.fetchedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) + " · " + (L.source || ""));
+  });
+}
+$("quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) run(b.dataset.id); });
+
+// ── 자동완성 ──
+var sT;
+$("q").addEventListener("input", function () {
+  clearTimeout(sT); var v = this.value;
+  sT = setTimeout(function () {
+    if (E.canon(v) || !v.trim()) { $("sugg").innerHTML = ""; return; }
+    A.suggest(v).then(function (list) {
+      $("sugg").innerHTML = list.map(function (x) { return '<button data-id="' + esc(x.id) + '"><b>' + esc(x.id) + "</b>" + esc(x.name) + "</button>"; }).join("");
+    });
+  }, 180);
+});
+$("sugg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { $("sugg").innerHTML = ""; run(b.dataset.id); } });
+$("go").addEventListener("click", function () { $("sugg").innerHTML = ""; run($("q").value); });
+$("q").addEventListener("keydown", function (e) { if (e.key === "Enter") { $("sugg").innerHTML = ""; run(this.value); } });
+
+// ── 실행 ──
+function run(input) {
+  if (!String(input || "").trim()) return;
+  status("찾는 중…");
+  A.resolve(input).then(function (it) {
+    if (!it) { status("코드를 찾지 못했어요. 국내는 6자리 코드(예: 005930), 미국은 티커(예: NVDA)로 넣어 주세요.", true); return; }
+    $("q").value = it.name && it.name !== it.id ? it.name + " (" + it.id + ")" : it.id;
+    cur.item = it;
+    try { history.replaceState(null, "", "?t=" + encodeURIComponent(it.id)); } catch (e) { /* 무시 */ }
+    A.loadSeries(it.id).then(function (s) {
+      if (!s) { showNeed(it); return; }
+      $("need").hidden = true;
+      cur.series = s; cur.item.name = s.name || it.name;
+      evaluate();
+    });
+  });
+}
+function evaluate() {
+  var s = cur.series;
+  var res = E.analyze(s, A.getCfg());
+  if (res.error) { status(res.error, true); $("result").hidden = true; return; }
+  cur.res = res; $("result").hidden = false;
+  status("기준일 " + s.asof + " 종가 · " + (s.source || "일봉"));
+  render(res, s);
+  draw();
+  buildTD(true);
+}
+
+// ── 시장 국면 · 탑다운 점검표 ──
+var td = { ctx: null, seq: 0, id: null };
+function buildTD(reset) {
+  var it = cur.item, s = cur.series, res = cur.res; if (!it || !s || !res) return;
+  var id = it.id, my = ++td.seq;
+  if (reset) { $("cy-body").innerHTML = '<p class="small">계산 중…</p>'; $("td-body").innerHTML = '<p class="small">계산 중…</p>'; }
+  if (E.INDEX[id]) {
+    var mkt = E.marketOf(id);
+    C.loadMarket(mkt, { yahoo: s.yahoo }).then(function (M) {
+      if (my !== td.seq) return;
+      var list = M.list.slice();
+      if (!list.some(function (x) { return x.id === id; })) {
+        list.unshift(C.diagnose(s, { id: id, name: E.INDEX[id].name, board: M.board, answers: M.answers,
+          cfg: Object.assign({}, C.CY_DEFAULTS, A.getCfg()) }));
+      } else list.sort(function (a, b) { return (b.id === id) - (a.id === id); });
+      td.ctx = { market: mkt, cycles: list, index: true };
+      $("cy-body").innerHTML = U.cycleCard(list, { editable: true, answers: M.answers });
+      $("td-body").innerHTML = '<p class="small">지수는 점검표의 1단계(시장) 자체예요. 종목을 넣으면 5단계 점검표가 나와요. 시장 국면은 위 카드를 보세요.</p>';
+    }).catch(function (e) { $("cy-body").innerHTML = '<p class="small">국면을 계산하지 못했어요: ' + esc(e.message) + "</p>"; });
+    return;
+  }
+  A.loadNames().then(function (names) {
+    var kr = names && names[id] ? names[id][1] : null;
+    return T.build(id, s, res, { krSector: kr });
+  }).then(function (ctx) {
+    if (my !== td.seq) return;
+    td.ctx = ctx; td.id = id; renderTD();
+  }).catch(function (e) { $("td-body").innerHTML = '<p class="small">점검표를 만들지 못했어요: ' + esc(e.message) + "</p>"; });
+}
+function renderTD() {
+  var ctx = td.ctx; if (!ctx || ctx.index) return;
+  var store = T.getStore(td.id), ev = T.evaluate(ctx, store, A.getCfg());
+  $("cy-body").innerHTML = U.cycleCard(ctx.cycles || [], { editable: true, answers: C.getAnswers(ctx.market) });
+  $("td-body").innerHTML = U.tdCard(ev, store, ctx, { editable: true });
+}
+$("cy-body").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-cy]"); if (!b || !td.ctx) return;
+  var mkt = td.ctx.market, a = C.getAnswers(mkt), k = b.dataset.cy;
+  if (a[k] === b.dataset.v) delete a[k]; else a[k] = b.dataset.v;
+  C.setAnswers(mkt, a); buildTD(false);
+});
+$("td-body").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-td]"); if (!b || !td.id) return;
+  var st = T.getStore(td.id), k = b.dataset.td;
+  if (st.answers[k] === b.dataset.v) delete st.answers[k]; else st.answers[k] = b.dataset.v;
+  T.setStore(td.id, st); renderTD();
+});
+$("td-body").addEventListener("change", function (e) {
+  var el = e.target;
+  if (el.dataset.sec !== undefined && td.id) { T.setPick(td.id, { sector: el.value }); buildTD(false); return; }
+  if (!el.dataset.in || !td.id) return;
+  var st = T.getStore(td.id); st.inputs[el.dataset.in] = el.value.trim();
+  T.setStore(td.id, st); renderTD();
+});
+$("pr-body").innerHTML = U.principlesCard(P);
+
+// ── 자료 없음 ──
+function showNeed(it) {
+  $("result").hidden = true; $("need").hidden = false;
+  $("need-msg").textContent = (it.name && it.name !== it.id ? it.name + " (" + it.id + ")" : it.id) + "의 일봉 자료가 아직 없어요. 요청하면 다음부터 평일마다 자동으로 갱신돼요.";
+  $("req-go").hidden = !A.getToken();
+  status("");
+}
+$("req-gh").addEventListener("click", function () {
+  var id = cur.item && cur.item.id;
+  if (id && navigator.clipboard) navigator.clipboard.writeText(id).then(function () { toast(id + " 복사됨 — 추가할 코드 칸에 붙여넣으세요"); }, function () {});
+  window.open(A.actionsUrl(), "_blank", "noopener");
+});
+$("req-go").addEventListener("click", function () {
+  var it = cur.item; if (!it) return;
+  this.disabled = true; var btn = this;
+  A.dispatch(it.id).then(function () {
+    $("need-msg").textContent = it.id + " 요청을 보냈어요. 자료가 생기면 바로 판정해요.";
+    return A.waitFor(it.id, function (sec) { status("자료를 기다리는 중… " + sec + "초"); });
+  }).then(function (d) {
+    btn.disabled = false;
+    if (d) { renderQuick(); run(it.id); } else status("8분 안에 자료가 생기지 않았어요. GitHub Actions 실행 기록을 확인해 주세요.", true);
+  }).catch(function (e) { btn.disabled = false; status(e.message, true); });
+});
+
+// ── 판정 카드 ──
+var SLOPE = { up: "상승", flat: "횡보", down: "하락" };
+function kv(rows) { return rows.map(function (r) { return "<span>" + esc(r[0]) + "</span><span>" + r[1] + "</span>"; }).join(""); }
+function chip(txt, cls) { return '<span class="chip ' + (cls || "") + '">' + esc(txt) + "</span>"; }
+function render(r, s) {
+  var it = cur.item, dg = s.market === "kr" && !E.INDEX[it.id] ? 0 : 2;
+  $("r-name").textContent = s.name || it.name || it.id;
+  $("r-code").textContent = it.id;
+  var up = r.chg >= 0, upColor = s.market === "kr" ? (up ? "var(--up-kr)" : "var(--down)") : (up ? "var(--up)" : "var(--bad)");
+  $("r-px").innerHTML = nf(r.close, dg) + '<small style="color:' + upColor + '">' + pf(r.chg) + "</small>";
+  $("r-head").className = "head " + r.headline.tone; $("r-head").textContent = r.headline.text;
+  $("r-asof").textContent = r.asof + " 종가까지의 일봉 " + r.n + "개로 판정했어요.";
+
+  var T = r.trend;
+  $("s-trend").innerHTML = T.available ? (T.filterPass ? chip("통과", "go") : chip("미통과", "bad")) : chip("자료 부족", "warn");
+  $("k-trend").innerHTML = kv([
+    ["200일선", T.ma200 != null ? nf(T.ma200, dg) : "—"],
+    ["200일선 기울기 (20일 전 대비)", T.slopePct != null ? pf(T.slopePct) + " · " + SLOPE[T.slopeState] : "—"],
+    ["이격도 (종가÷200일선×100)", T.disparity != null ? nf(T.disparity, 1) : "—"],
+    ["정배열 (" + r.cfg.align.join(" > ") + ")", T.aligned ? "예" : "아니오"]
+  ]);
+
+  var V = r.vol;
+  if (!V.available) {
+    $("s-vol").innerHTML = chip("거래량 자료 없음", "warn");
+    $("p-vol").textContent = "이 자료에는 거래량이 없어 거래량 판정을 건너뛰어요.";
+    $("k-vol").innerHTML = ""; $("p-trans").textContent = "";
+  } else {
+    var tone = { good: "go", warn: "warn", bad: "bad", neutral: "" }[V.quad.tone];
+    $("s-vol").innerHTML = chip(V.quad.label, tone);
+    $("p-vol").textContent = V.quad.desc;
+    $("k-vol").innerHTML = kv([
+      [r.cfg.dirMode === "ma20" ? "20일선 방향" : r.cfg.dirLookback + "일 수익률", r.cfg.dirMode === "ma20" ? (V.quad.key === "trueUp" || V.quad.key === "fakeUp" || V.quad.key === "flatUp" ? "상승" : "하락") : pf(V.ret)],
+      ["거래량 변화 (최근 " + r.cfg.volShort + "일 ÷ 그 전 " + r.cfg.volLong + "일)", V.ratio != null ? nf(V.ratio, 2) + "배" : "—"],
+      ["오늘 거래량 (RVOL, 직전 20일 평균 대비)", V.rvol != null ? nf(V.rvol, 2) + "배 · " + V.grade.label : "—"]
+    ]);
+    var tr = V.transition;
+    $("p-trans").innerHTML = tr && tr.hit ? chip("추세 전환 후보", "go") + " " + tr.fearDaysAgo + "일 전 공포 소진 뒤 거래량 " + nf(V.rvol, 1) + "배 양봉이 나왔어요."
+      : (tr && tr.fearDaysAgo != null ? tr.fearDaysAgo + "일 전에 공포 소진이 있었어요. 거래량 " + r.cfg.transRvol + "배 이상 양봉이 나오면 전환 후보로 올려요." : "");
+  }
+
+  var G = r.granville, gh = "";
+  if (!G.available) gh = '<p>200일선과 기울기를 계산할 일봉(약 220개)이 모자라요.</p>';
+  else {
+    G.signals.forEach(function (g) {
+      gh += '<div class="sig ' + g.side + '"><span class="when">' + esc(g.date) + (g.daysAgo ? " · " + g.daysAgo + "일 전" : " · 오늘") + "</span><b>" + esc(g.label) + "</b><br>" + esc(g.desc) + (g.confirm ? '<span class="cf">' + esc(g.confirm) + "</span>" : "") + "</div>";
+    });
+    if (!G.signals.length) gh += "<p>최근 " + r.cfg.signalWindow + "거래일 안에 새로 나온 신호는 없어요. 지금은 200일선 " + (T.above ? "위" : "아래") + ", 기울기 " + SLOPE[T.slopeState] + ", 이격도 " + nf(T.disparity, 1) + "예요.</p>";
+    if (G.ongoing) gh += "<p>" + esc(G.ongoing) + "</p>";
+  }
+  $("g-list").innerHTML = gh;
+
+  var H = r.ha, shape = H.noLower ? "아랫꼬리 없는 양봉" : H.noUpper ? "윗꼬리 없는 음봉" : H.doji ? "도지형" : (H.bull ? "양봉" : "음봉");
+  $("k-ha").innerHTML = kv([["오늘 하이킨아시", shape + (H.doji && (H.noLower || H.noUpper) ? " · 도지형" : "")], ["같은 색 연속", H.streak + "일"]]);
+  var P = r.triple.parts;
+  $("t-parts").innerHTML = chip((P.ha ? "✓" : "✗") + " 아랫꼬리 없는 HA 양봉", P.ha ? "go" : "") + chip((P.align ? "✓" : "✗") + " 정배열", P.align ? "go" : "") + chip((P.vol ? "✓" : "✗") + " 거래량 " + r.cfg.tripleVol + "배 이상", P.vol ? "go" : "");
+  $("s-tri").innerHTML = r.triple.today ? chip("3박자 충족", "go") : chip("미충족", "");
+  $("p-tri").textContent = r.triple.today ? "세 조건이 오늘 모두 맞았어요." : (r.triple.lastDate ? "최근 3박자는 " + r.triple.lastDate + " (" + r.triple.lastDaysAgo + "일 전)이었어요." : "최근 20거래일 안에 3박자는 없었어요.");
+
+  var W = r.warnings;
+  $("s-warn").innerHTML = W.length ? chip(W.length + "개", "warn") : chip("없음", "go");
+  $("w-list").innerHTML = W.length ? W.map(function (w) { return '<div class="sig sell"><b>' + esc(w.label) + "</b><br>" + esc(w.desc) + "</div>"; }).join("") : "<p>도지형, 윗꼬리 없는 음봉 연속, 이격도 과열, 상승 중 거래량 감소 모두 해당 없어요.</p>";
+}
+$("to-journal").addEventListener("click", function () { if (cur.item) location.href = "journal.html?new=" + encodeURIComponent(cur.item.id); });
+
+// ── 차트 ──
+function segInit(id, key, cast) {
+  $(id).addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle("on", x === b); });
+    cur[key] = cast ? cast(b.dataset.v) : b.dataset.v; draw();
+  });
+}
+segInit("ct", "type"); segInit("cp", "span", Number);
+function draw() {
+  var s = cur.series, r = cur.res; if (!s || !r) return;
+  var cv = $("ac"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  var n = s.c.length, start = Math.max(0, n - cur.span), cnt = n - start;
+  var useHA = cur.type === "ha", ha = r.series.ha;
+  var O = useHA ? ha.o : s.o, Hh = useHA ? ha.h : s.h, L = useHA ? ha.l : s.l, C = useHA ? ha.c : s.c;
+  var ma200 = r.series.ma[r.cfg.maLong], ma20 = r.series.ma[20], vma = r.series.volMa20;
+  var PL = 6, PR = 54, PT = 10, priceH = Math.round((H - 30) * 0.7), volT = PT + priceH + 8, volH = H - 30 - priceH - 8;
+  var lo = Infinity, hi = -Infinity, vmax = 0;
+  for (var i = start; i < n; i++) {
+    lo = Math.min(lo, L[i]); hi = Math.max(hi, Hh[i]);
+    if (ma200[i] != null) { lo = Math.min(lo, ma200[i]); hi = Math.max(hi, ma200[i]); }
+    vmax = Math.max(vmax, s.v[i] || 0, vma[i] || 0);
+  }
+  var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  var cw = (W - PL - PR) / cnt;
+  var X = function (k) { return PL + (k - start + 0.5) * cw; };
+  var Y = function (p) { return PT + priceH - (p - lo) / (hi - lo) * priceH; };
+  var VY = function (v) { return volT + volH - (vmax ? v / vmax * volH : 0); };
+  var kr = s.market === "kr";
+  var upC = kr ? "#FF4D5E" : "#2ED47A", dnC = kr ? "#4EA3FF" : "#FF5B6E";
+  // 눈금
+  g.strokeStyle = "rgba(38,80,95,.55)"; g.fillStyle = "#8FAEB8"; g.font = "10px 'JetBrains Mono',monospace"; g.lineWidth = 1;
+  for (var t = 0; t <= 4; t++) {
+    var p = lo + (hi - lo) * t / 4, y = Y(p);
+    g.beginPath(); g.moveTo(PL, y); g.lineTo(W - PR, y); g.stroke();
+    g.fillText(nf(p, p >= 1000 ? 0 : 2), W - PR + 4, y + 3);
+  }
+  var lastM = "";
+  for (var k = start; k < n; k++) {
+    var m = s.d[k].slice(0, 7);
+    if (m !== lastM && k > start) { g.fillText(s.d[k].slice(2, 7).replace("-", "."), X(k) - 12, H - 8); }
+    lastM = m;
+  }
+  // 캔들
+  var bw = Math.max(1, cw * 0.62);
+  for (var j = start; j < n; j++) {
+    var up = C[j] >= O[j], col = up ? upC : dnC, x = X(j);
+    g.strokeStyle = col; g.fillStyle = col;
+    g.beginPath(); g.moveTo(x, Y(Hh[j])); g.lineTo(x, Y(L[j])); g.stroke();
+    var y1 = Y(Math.max(O[j], C[j])), y2 = Y(Math.min(O[j], C[j]));
+    g.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+    // 거래량
+    g.globalAlpha = 0.55; g.fillRect(x - bw / 2, VY(s.v[j] || 0), bw, volT + volH - VY(s.v[j] || 0)); g.globalAlpha = 1;
+  }
+  function line(arr, color, top, yf, w) {
+    g.strokeStyle = color; g.lineWidth = w || 1.6; g.beginPath(); var on = false;
+    for (var q = start; q < n; q++) { if (arr[q] == null) { on = false; continue; } var yy = yf(arr[q]); if (on) g.lineTo(X(q), yy); else { g.moveTo(X(q), yy); on = true; } }
+    g.stroke(); g.lineWidth = 1;
+  }
+  line(ma20, "#8FAEB8", 0, Y, 1);
+  line(ma200, "#F2B33D", 0, Y, 2);
+  line(vma, "#B98CFF", 0, VY, 1.4);
+  g.strokeStyle = "rgba(38,80,95,.8)"; g.beginPath(); g.moveTo(PL, volT - 4); g.lineTo(W - PR, volT - 4); g.stroke();
+  g.fillStyle = "#8FAEB8"; g.fillText("거래량", PL + 2, volT + 9);
+  // 신호 표시
+  g.font = "bold 9px 'JetBrains Mono',monospace"; g.textAlign = "center";
+  var stack = {};
+  r.markers.forEach(function (mk) {
+    if (mk.i < start) return;
+    var xx = X(mk.i), st = stack[mk.i] = (stack[mk.i] || 0) + 1, off = (st - 1) * 11;
+    var lbl = mk.code === "T3" ? "3" : mk.code;
+    if (mk.side === "buy") { var yb = Y(L[mk.i]) + 10 + off; g.fillStyle = mk.code === "T3" ? "#B98CFF" : "#2ED47A"; g.fillText("▲" + lbl, xx, yb); }
+    else { var ys = Y(Hh[mk.i]) - 4 - off; g.fillStyle = "#FF5B6E"; g.fillText("▼" + lbl, xx, ys); }
+  });
+  g.textAlign = "left";
+}
+window.addEventListener("resize", function () { clearTimeout(window._rz); window._rz = setTimeout(draw, 150); });
+
+// ── 기준값 ──
+var CFG_FIELDS = [
+  ["volUp", "거래량 증가 (배)"], ["volDown", "거래량 감소 (배)"], ["transRvol", "전환 확인 거래량 (배)"],
+  ["slopeFlat", "기울기 횡보 범위 (±%)"], ["slopeStrong", "뚜렷한 상승 (%)"],
+  ["buy3Lo", "매수 3 눌림 하단"], ["buy3Hi", "매수 3 눌림 상단"], ["buy4", "매수 4 이격도 미만"],
+  ["sell1", "매도 1 이격도 초과"], ["sell4Far", "매도 4 벌어짐"], ["sell4Near", "매도 4 복귀"],
+  ["dojiBody", "도지형 몸통 비율"], ["tripleVol", "3박자 거래량 (배)"], ["overheat", "과열 경계 이격도"],
+  ["signalWindow", "신호 표시 기간 (일)"],
+  ["tdVixHigh", "점검표 · VIX 과도 기준"], ["tdFlowStreak", "점검표 · 수급 연속일"], ["tdSecFlowDays", "점검표 · 섹터 수급 연속일"],
+  ["tdTopN", "점검표 · 주도 섹터 상위 N"], ["tdPeers", "점검표 · 동반 상승 종목 수"], ["tdHot", "점검표 · 20일 이격도 과열"],
+  ["tdMinValueKRW", "점검표 · 거래대금 하한 (억 원)"], ["tdMinValueUSD", "점검표 · 거래대금 하한 (백만 달러)"],
+  ["tdSupportBand", "점검표 · 이평선 부근 (%)"], ["tdVolX", "점검표 · 진입일 거래량 (배)"], ["tdRR", "점검표 · 최소 손익비"],
+  ["tdPosMin", "점검표 · 투입 비중 하한 (%)"], ["tdPosMax", "점검표 · 투입 비중 상한 (%)"], ["tdPosHard", "점검표 · 투입 비중 최대 (%)"],
+  ["tdAcctLoss", "점검표 · 계좌 손실 한도 (%)"],
+  ["cyBreakVol", "국면 · 돌파 거래량 (배)"], ["cyValUp", "국면 · 거래대금 증가 (%)"], ["cyHaBull", "국면 · HA 양봉 (10일 중)"],
+  ["cyHot", "국면 · 과열 이격도"], ["cyHot2", "국면 · 강한 과열 이격도"], ["cyAtrX", "국면 · 갭 하락 (ATR 배)"],
+  ["cyValDown", "국면 · 침체 거래대금 (최대 대비 %)"], ["cyMinConf", "국면 · 확정 최소 비율"]
+];
+var ALL_DEF = Object.assign({}, E.DEFAULTS, T.TD_DEFAULTS, C.CY_DEFAULTS);
+function renderCfg() {
+  var c = Object.assign({}, ALL_DEF, A.getCfg());
+  $("cfg").innerHTML = CFG_FIELDS.map(function (f) {
+    return '<div class="f"><label for="cf-' + f[0] + '">' + esc(f[1]) + '</label><input id="cf-' + f[0] + '" type="number" step="any" inputmode="decimal" value="' + esc(c[f[0]]) + '"></div>';
+  }).join("");
+}
+$("cfg-save").addEventListener("click", function () {
+  var c = {};
+  CFG_FIELDS.forEach(function (f) { var v = parseFloat($("cf-" + f[0]).value); if (isFinite(v) && v !== ALL_DEF[f[0]]) c[f[0]] = v; });
+  A.setCfg(c); toast("기준값을 저장했어요"); if (cur.series) evaluate();
+});
+$("cfg-reset").addEventListener("click", function () { A.setCfg({}); renderCfg(); toast("기본값으로 돌렸어요"); if (cur.series) evaluate(); });
+
+// ── 토큰 ──
+$("tok-save").addEventListener("click", function () { var v = $("tok").value.trim(); A.setToken(v); $("tok").value = ""; toast(v ? "토큰을 이 기기에 저장했어요" : "입력된 토큰이 없어요"); });
+$("tok-del").addEventListener("click", function () { A.setToken(""); toast("토큰을 지웠어요"); $("req-go").hidden = true; });
+if (A.getToken()) $("tok").placeholder = "저장된 토큰 있음";
+
+renderCfg(); renderQuick();
+var qp = new URLSearchParams(location.search).get("t");
+if (qp) { $("q").value = qp; run(qp); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+name: 분석 자료 갱신
+
+# 종목·지수 분석 화면(docs/analyze.html)이 읽는 일봉 자료.
+# 관심 목록 + 그날의 스캔 후보·보유 종목을 야후 일봉(지연 시세)으로 받아 커밋한다.
+on:
+  schedule:
+    - cron: "40 7 * * 1-5"    # 국장 스캔(16:10 KST) 뒤 16:40 KST
+    - cron: "0 22 * * 1-5"    # 미장 마감·스캔 뒤 07:00 KST
+  workflow_dispatch:
+    inputs:
+      add:
+        description: "추가할 코드 (예: 005930, NVDA, KOSPI). 쉼표로 여러 개"
+        required: false
+        default: ""
+      remove:
+        description: "관심 목록에서 뺄 코드"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: analyze-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 일봉 받기
+        # 입력값은 셸에 직접 넣지 않고 환경변수로만 넘긴다. 스크립트가 형식을 검사한다.
+        env:
+          ADD_TICKERS: ${{ github.event.inputs.add }}
+          REMOVE_TICKERS: ${{ github.event.inputs.remove }}
+        run: python scripts/update_analyze_data.py
+
+      # 국내 수급(외국인·기관 순매수)은 KRX 계정이 있을 때만. 실패해도 다음 단계로 간다.
+      # 코드를 하나 추가하는 수동 실행은 빨리 끝나도록 건너뛰고, 정기 실행 때 채운다.
+      - name: 국내 수급 받기
+        if: github.event_name == 'schedule' || github.event.inputs.add == ''
+        continue-on-error: true
+        env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: |
+          pip install --quiet "pykrx>=1.0.45"
+          python scripts/update_analyze_flows.py
+
+      - name: 결과 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/analyze
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋 생략"
+            exit 0
+          fi
+          git commit -m "chore: 분석 자료 갱신 ($(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST'))"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
