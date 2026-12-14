@@ -189,6 +189,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--dim);padding:6px 0;min
 <script src="analyze-engine.js"></script>
 <script src="analyze-data.js"></script>
 <script src="analyze-cycle.js"></script>
+<script src="analyze-health.js"></script>
 <script src="analyze-topdown.js"></script>
 <script src="analyze-principles.js"></script>
 <script src="journal-store.js"></script>
@@ -205,6 +206,7 @@ var toastT;
 function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2600); }
 function today() { var d = new Date(Date.now() + 9 * 36e5); return d.toISOString().slice(0, 10); }
 var VTXT = { go: "진행", wait: "대기", stop: "중단" }, VCLS = { go: "go", wait: "warn", stop: "bad" };
+var HLC = { buy: "go", careful: "warn", rest: "bad" };
 
 var trades = [], cur = null, names = null;
 S.persist();
@@ -235,6 +237,7 @@ function renderList() {
       '</span><span class="pn" style="color:' + col + '">' + (r.closed ? pf(r.pnlPct) : r.buyQty ? "보유중" : "기록 중") + "</span></div>" +
       '<div class="l2">' + esc(r.entryDate || "날짜 없음") + (t.strategy ? chip(t.strategy) : "") + (t.style ? chip(t.style) : "") +
       (td ? chip(td.allGo ? "전 단계 진행" : "단계 미통과", td.allGo ? "go" : "warn") : "") +
+      (td && td.health ? chip("첫 규칙 " + td.health.count + "/3", HLC[td.health.level]) : "") +
       (td && td.cycle ? chip(td.cycle.label + (td.cycle.sure ? "" : "?")) : "") +
       (cp.rate != null ? chip("준수 " + cp.rate.toFixed(0) + "%", cp.rate >= 80 ? "go" : cp.rate >= 60 ? "warn" : "bad") : "") + "</div></button>";
   }).join("") : '<p class="small">아직 기록이 없어요. 분석 화면에서 "이 판정으로 매매일지 쓰기"를 누르거나 위 버튼으로 시작하세요.</p>';
@@ -455,10 +458,11 @@ function renderSnap() {
   $("snap-when").textContent = sn && sn.forDate ? sn.forDate + " 기준" : "";
   if (!sn) { $("snap").innerHTML = '<p class="small">아직 판정이 없어요. 저장할 때 자동으로 계산해요.</p>'; return; }
   if (sn.error) { $("snap").innerHTML = '<p class="small">' + esc(sn.error) + "</p>"; return; }
-  var a = sn.analysis || {}, td = sn.topdown, cy = td && td.cycle, h = "";
+  var a = sn.analysis || {}, td = sn.topdown, cy = td && td.cycle, hl = td && td.health, h = "";
   h += '<div class="head ' + (td && td.allGo ? "good" : "warn") + '">' + esc(td ? td.overall : "점검표 없음") + "</div>";
   h += '<div class="st"><span class="small">분석</span><span>' + esc(a.headline || "—") + "</span>";
   h += '<span class="small">3박자</span><span>' + (a.triple ? chip("충족", "go") : chip("미충족")) + " 거래량 " + (a.rvol != null ? a.rvol + "배" : "—") + "</span>";
+  if (hl) h += '<span class="small">첫 번째 규칙</span><span>' + chip(hl.count + "/3", HLC[hl.level]) + " " + esc(hl.name + " " + hl.label) + "</span>";
   if (cy) h += '<span class="small">시장 국면</span><span>' + esc(cy.name + " " + cy.label + (cy.sure ? "" : " (애매)")) + " · 권장 주식 최대 " + cy.stockMax + "%</span>";
   if (sn.sector) h += '<span class="small">섹터</span><span>' + esc(sn.sector) + "</span>";
   h += "</div>";
@@ -503,6 +507,9 @@ function warnList() {
   if (cd.warn) out.push({ bad: true, t: "원칙 18 · " + cd.text });
   var sc = T.scenario({ reason: p.reason, entry: entry }, { stop: +p.stop || null, target: +p.target || null });
   if (!sc.ok) out.push({ t: "원칙 09 · 한 문장 시나리오가 완성되지 않았어요 (" + sc.missing.join(", ") + "). 이 상태로는 '진입 가능'으로 보지 않아요." });
+  var hl = cur.snap && cur.snap.topdown && cur.snap.topdown.health;
+  if (hl && hl.level === "rest") out.push({ bad: true, t: "첫 번째 규칙 · 진입 때 건강한 시장 조건이 " + hl.count + "/3이었어요 (" + hl.name + "). 쉬는 것이 전략인 시장이에요." });
+  else if (hl && hl.level === "careful") out.push({ t: "첫 번째 규칙 · 진입 때 건강한 시장 조건이 2/3이었어요 (" + hl.name + "). 소액으로만 들어가는 시장이에요." });
   if (cur.snap && cur.snap.topdown && !cur.snap.topdown.allGo) out.push({ t: "진입 때 탑다운 점검표가 모두 진행은 아니었어요: " + cur.snap.topdown.overall });
   var miss = P.missingFive(cur);
   if (r.closed && miss.length) out.push({ t: "원칙 20 · 복기에 빠진 칸: " + miss.join(", ") });
@@ -521,12 +528,14 @@ $("save").addEventListener("click", function () {
   var need = !cur.snap || cur.snap.forDate !== (r.entryDate || cur.snap.forDate);
   $("save").disabled = true;
   (need ? takeSnap(true) : Promise.resolve()).then(function () {
+    var hl = cur.snap && cur.snap.topdown && cur.snap.topdown.health;
+    if (cur._new && hl && hl.level === "rest" && !confirm("첫 번째 규칙: 진입 때 건강한 시장 조건이 " + hl.count + "/3이에요 (" + hl.name + ").\n쉬는 것이 전략인 시장이에요.\n그래도 저장할까요?")) throw new Error("__cancel");
     var t = JSON.parse(JSON.stringify(cur)); delete t._new;
     t.check = P.check(t, trades);
     if (p.account) T.setAccount(p.account);
     return S.put(t);
   }).then(function () { $("save").disabled = false; toast("저장했어요"); closeForm(); })
-    .catch(function (e) { $("save").disabled = false; toast("저장하지 못했어요: " + e.message); });
+    .catch(function (e) { $("save").disabled = false; if (e.message !== "__cancel") toast("저장하지 못했어요: " + e.message); });
 });
 $("cancel").addEventListener("click", function () { if (confirm("고친 내용을 저장하지 않고 닫을까요?")) closeForm(); });
 $("del").addEventListener("click", function () {

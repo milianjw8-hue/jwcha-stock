@@ -251,8 +251,11 @@ function render() {
   var tri = function (t) { var a = t.snap && t.snap.analysis; return a ? !!a.triple : null; };
   var allGo = function (t) { var td = t.snap && t.snap.topdown; return td ? !!td.allGo : null; };
   var ph = function (t) { var c = t.snap && t.snap.topdown && t.snap.topdown.cycle; return c ? (c.sure ? c.phase : "unsure") : null; };
+  var hlv = function (t) { var x = t.snap && t.snap.topdown && t.snap.topdown.health; return x ? x.level : null; };
   var cr = function (t) { var r = P.compliance(t).rate; return r == null ? null : r >= 80; };
   var h = "<tr><th>조건</th><th>건수</th><th>승률</th><th>평균</th><th>PF</th></tr>";
+  h += '<tr class="g"><td colspan="5">첫 번째 규칙 · 건강한 시장 (진입일)</td></tr>' + [["buy", "3/3 매수 가능"], ["careful", "2/3 신중·소액"], ["rest", "1/3 이하 쉬기"]]
+    .map(function (p) { return row(p[1], by(hlv, p[0])); }).join("");
   h += '<tr class="g"><td colspan="5">3박자 (진입일)</td></tr>' + row("충족", by(tri, true)) + row("미충족", by(tri, false));
   h += '<tr class="g"><td colspan="5">사고의 피라미드 (시장→섹터→종목)</td></tr>' + row("세 층 모두 진행", by(pyramid, true)) + row("한 층이라도 아님", by(pyramid, false));
   h += '<tr class="g"><td colspan="5">탑다운 5단계 + 최종 관문</td></tr>' + row("전 단계 진행", by(allGo, true)) + row("미통과 단계 있음", by(allGo, false));

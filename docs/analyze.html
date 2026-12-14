@@ -133,6 +133,12 @@ a.lnk{color:var(--accent)}
   </div>
 </div>
 
+<section class="card" id="hl-card">
+  <h2>첫 번째 규칙 · 건강한 시장인가</h2>
+  <p class="small">매수 전에 가장 먼저 봐요. ① 지수가 50일선 위 ② 50일선 기울기 위 ③ 200일선 기울기 위. 세 가지 모두면 매수 가능, 두 가지면 신중하게 소액으로만, 한 가지 이하면 쉬어요. 한 가지 이하면 아래 점검표 1단계가 중단이 돼요. 기울기를 재는 기간과 횡보 범위는 책에 없어 임시 기준값이에요.</p>
+  <div id="hl-body"><p class="small">계산 중…</p></div>
+</section>
+
 <section class="card" id="cy-card">
   <h2>시장 국면</h2>
   <p class="small">지수마다 상승 초기·상승 중기·상승 과열·조정·침체 중 가장 많이 맞는 국면을 골라요. 절반도 안 맞으면 '애매'로 두고 점검표 1단계에 반영하지 않아요.</p>
@@ -156,7 +162,7 @@ a.lnk{color:var(--accent)}
 <section class="card">
   <details>
     <summary>판정 기준값 바꾸기</summary>
-    <p class="small">책에 나온 값(거래량 1.5배·2~3배·5배, 하이킨아시 계산식, 이격도 115, 거래대금 50억, 손익비 1:2, 비중 10~20%·최대 30%, 계좌 손실 2%)을 뺀 나머지는 예시값이에요. 과거 자료로 검증한 뒤 바꿔 쓰세요. 이 기기에만 저장돼요.</p>
+    <p class="small">책에 나온 값(50·200일선, 거래량 1.5배·2~3배·5배, 하이킨아시 계산식, 이격도 115, 거래대금 50억, 손익비 1:2, 비중 10~20%·최대 30%, 계좌 손실 2%)을 뺀 나머지는 예시값이에요. 과거 자료로 검증한 뒤 바꿔 쓰세요. 이 기기에만 저장돼요.</p>
     <div class="cfg" id="cfg"></div>
     <div class="btnrow"><button class="act" id="cfg-save">저장하고 다시 판정</button><button class="act ghost" id="cfg-reset">기본값</button></div>
   </details>
@@ -180,13 +186,14 @@ a.lnk{color:var(--accent)}
 <script src="analyze-engine.js"></script>
 <script src="analyze-data.js"></script>
 <script src="analyze-cycle.js"></script>
+<script src="analyze-health.js"></script>
 <script src="analyze-topdown.js"></script>
 <script src="analyze-principles.js"></script>
 <script src="analyze-ui.js"></script>
 <script>
 (function () {
 "use strict";
-var E = window.AnalyzeEngine, A = window.AnalyzeData, C = window.AnalyzeCycle, T = window.AnalyzeTopDown, P = window.AnalyzePrinciples, U = window.AnalyzeUI;
+var E = window.AnalyzeEngine, A = window.AnalyzeData, C = window.AnalyzeCycle, T = window.AnalyzeTopDown, P = window.AnalyzePrinciples, U = window.AnalyzeUI, HL = window.AnalyzeHealth;
 U.injectCSS();
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { var d = document.createElement("div"); d.textContent = String(s == null ? "" : s); return d.innerHTML; }
@@ -261,7 +268,7 @@ var td = { ctx: null, seq: 0, id: null };
 function buildTD(reset) {
   var it = cur.item, s = cur.series, res = cur.res; if (!it || !s || !res) return;
   var id = it.id, my = ++td.seq;
-  if (reset) { $("cy-body").innerHTML = '<p class="small">계산 중…</p>'; $("td-body").innerHTML = '<p class="small">계산 중…</p>'; }
+  if (reset) { $("hl-body").innerHTML = '<p class="small">계산 중…</p>'; $("cy-body").innerHTML = '<p class="small">계산 중…</p>'; $("td-body").innerHTML = '<p class="small">계산 중…</p>'; }
   if (E.INDEX[id]) {
     var mkt = E.marketOf(id);
     C.loadMarket(mkt, { yahoo: s.yahoo }).then(function (M) {
@@ -272,9 +279,10 @@ function buildTD(reset) {
           cfg: Object.assign({}, C.CY_DEFAULTS, A.getCfg()) }));
       } else list.sort(function (a, b) { return (b.id === id) - (a.id === id); });
       td.ctx = { market: mkt, cycles: list, index: true };
+      $("hl-body").innerHTML = U.healthCard([HL.check(s, { id: id, name: E.INDEX[id].name, cfg: HL.getCfg() })]);
       $("cy-body").innerHTML = U.cycleCard(list, { editable: true, answers: M.answers });
       $("td-body").innerHTML = '<p class="small">지수는 점검표의 1단계(시장) 자체예요. 종목을 넣으면 5단계 점검표가 나와요. 시장 국면은 위 카드를 보세요.</p>';
-    }).catch(function (e) { $("cy-body").innerHTML = '<p class="small">국면을 계산하지 못했어요: ' + esc(e.message) + "</p>"; });
+    }).catch(function (e) { $("hl-body").innerHTML = ""; $("cy-body").innerHTML = '<p class="small">국면을 계산하지 못했어요: ' + esc(e.message) + "</p>"; });
     return;
   }
   A.loadNames().then(function (names) {
@@ -288,6 +296,7 @@ function buildTD(reset) {
 function renderTD() {
   var ctx = td.ctx; if (!ctx || ctx.index) return;
   var store = T.getStore(td.id), ev = T.evaluate(ctx, store, A.getCfg());
+  $("hl-body").innerHTML = ctx.healths && ctx.healths.length ? U.healthCard(ctx.healths) : '<p class="small">지수 자료가 없어 확인하지 못했어요.</p>';
   $("cy-body").innerHTML = U.cycleCard(ctx.cycles || [], { editable: true, answers: C.getAnswers(ctx.market) });
   $("td-body").innerHTML = U.tdCard(ev, store, ctx, { editable: true });
 }
@@ -495,11 +504,13 @@ var CFG_FIELDS = [
   ["tdSupportBand", "점검표 · 이평선 부근 (%)"], ["tdVolX", "점검표 · 진입일 거래량 (배)"], ["tdRR", "점검표 · 최소 손익비"],
   ["tdPosMin", "점검표 · 투입 비중 하한 (%)"], ["tdPosMax", "점검표 · 투입 비중 상한 (%)"], ["tdPosHard", "점검표 · 투입 비중 최대 (%)"],
   ["tdAcctLoss", "점검표 · 계좌 손실 한도 (%)"],
+  ["hlFastDays", "첫 규칙 · 50일선 기울기 비교 (거래일, 임시)"], ["hlFastFlat", "첫 규칙 · 50일선 횡보 범위 (±%, 임시)"],
+  ["hlSlowDays", "첫 규칙 · 200일선 기울기 비교 (거래일, 임시)"], ["hlSlowFlat", "첫 규칙 · 200일선 횡보 범위 (±%, 임시)"],
   ["cyBreakVol", "국면 · 돌파 거래량 (배)"], ["cyValUp", "국면 · 거래대금 증가 (%)"], ["cyHaBull", "국면 · HA 양봉 (10일 중)"],
   ["cyHot", "국면 · 과열 이격도"], ["cyHot2", "국면 · 강한 과열 이격도"], ["cyAtrX", "국면 · 갭 하락 (ATR 배)"],
   ["cyValDown", "국면 · 침체 거래대금 (최대 대비 %)"], ["cyMinConf", "국면 · 확정 최소 비율"]
 ];
-var ALL_DEF = Object.assign({}, E.DEFAULTS, T.TD_DEFAULTS, C.CY_DEFAULTS);
+var ALL_DEF = Object.assign({}, E.DEFAULTS, T.TD_DEFAULTS, C.CY_DEFAULTS, HL.HL_DEFAULTS);
 function renderCfg() {
   var c = Object.assign({}, ALL_DEF, A.getCfg());
   $("cfg").innerHTML = CFG_FIELDS.map(function (f) {

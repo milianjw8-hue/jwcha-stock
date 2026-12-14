@@ -12,6 +12,7 @@
 "use strict";
 var E = root.AnalyzeEngine || (typeof require !== "undefined" ? require("./analyze-engine.js") : null);
 var C = root.AnalyzeCycle || (typeof require !== "undefined" ? require("./analyze-cycle.js") : null);
+var H = root.AnalyzeHealth || (typeof require !== "undefined" ? require("./analyze-health.js") : null);
 
 var TD_DEFAULTS = {
   tdVixHigh: 30,        // VIX 종가가 이 값 이상이면 '변동성 과도' (책에는 숫자가 없어 임시값)
@@ -126,7 +127,9 @@ function stage1(ctx, ans, cfg) {
   var names = ctx.indices.map(function (x) { return x.name; }).join("·");
   var aS = ctx.indices.map(function (x) { return x.series ? aboveState(x.series.c) : "unknown"; });
   var mS = ctx.indices.map(function (x) { return x.series ? maState(x.series.c, 5, 20, 60) : "unknown"; });
-  var items = [], cy = ctx.cycle || null;
+  var items = [], cy = ctx.cycle || null, hl = ctx.health || null;
+  if (hl && hl.ok) items.push(item("h0", "첫 번째 규칙 · 건강한 시장 (" + hl.name + ")", "auto",
+    hl.level === "buy" ? "ok" : hl.level === "careful" ? "warn" : "no", hl.text + " · " + hl.path.text));
   if (cy && cy.ok) items.push(item("m0", "시장 국면 (" + cy.name + ")", "auto",
     cy.phase === "early" || cy.phase === "mid" ? "ok" : cy.phase === "bear" ? "no" : "warn",
     cy.text + " · 권장 주식 비중 " + cy.guide.stock[0] + "~" + cy.guide.stock[1] + "%"));
@@ -163,6 +166,10 @@ function stage1(ctx, ans, cfg) {
       why = need.length ? "맞지 않는 항목: " + labels(items, need) + ". 방향이 정해질 때까지 관망해요." : "직접 확인할 항목 " + pendingManual(items) + "개가 남았어요.";
     }
   }
+  // 첫 번째 규칙: 건강한 시장 조건이 1개 이하면 1단계를 중단으로, 2개면 진행은 두되 소액 경고
+  var hf = H && hl ? H.effect(hl) : null;
+  if (hf && hf.cap === "stop" && v !== "stop") { v = "stop"; why = hf.why; }
+  else if (hf && hf.note && v === "go") why += " " + hf.note;
   // 시장 국면이 과열·조정·침체면 한 단계 낮춘다 (국면이 '애매'면 영향 없음)
   var ef = C && cy ? C.effect(cy) : null;
   if (ef && (v === "go" || (v === "wait" && ef.cap === "stop"))) { v = ef.cap; why = ef.why; }
@@ -411,7 +418,8 @@ function evaluate(ctx, store, cfg) {
       text: first.no + " " + VERDICT[first.verdict] + " · " + first.why };
   var autoGo = stages.slice(0, 3).every(function (s) { return s.verdict === "go"; });
   return { skip: false, stages: stages, allGo: allGo, stopAt: stopAt, overall: overall, layersGo: autoGo, cfg: cfg,
-    cycle: ctx.cycle || null, cycles: ctx.cycles || [], scenario: scenario(inp, riskCalc(ctx, inp)) };
+    cycle: ctx.cycle || null, cycles: ctx.cycles || [], health: ctx.health || null, healths: ctx.healths || [],
+    scenario: scenario(inp, riskCalc(ctx, inp)) };
 }
 
 // 매매일지에 남길 요약 (진입 시점 판정 그대로)
@@ -421,7 +429,7 @@ function snapshot(ev, store) {
     stages: ev.stages.map(function (s) { return { key: s.key, no: s.no, verdict: s.verdict, why: s.why,
       items: s.items.map(function (x) { return { id: x.id, state: x.state }; }) }; }),
     answers: (store && store.answers) || {}, inputs: (store && store.inputs) || {},
-    cycle: C && ev.cycle ? C.snapshot(ev.cycle) : null, scenario: ev.scenario && ev.scenario.ok ? ev.scenario.text : "" };
+    cycle: C && ev.cycle ? C.snapshot(ev.cycle) : null, health: H && ev.health ? H.snapshot(ev.health) : null, scenario: ev.scenario && ev.scenario.ok ? ev.scenario.text : "" };
 }
 
 // ── 저장 (이 기기 브라우저) ────────────────────────────
@@ -493,6 +501,11 @@ function build(id, series, res, opts) {
       board.sort(function (a, b) { return b.ret20 - a.ret20; });
       board.forEach(function (b, i) { b.rank = i + 1; });
       ctx.board = board;
+      if (H) {
+        var hlCfg = Object.assign({}, H.HL_DEFAULTS, root.AnalyzeData ? root.AnalyzeData.getCfg() : {});
+        ctx.healths = ctx.indices.map(function (x) { return H.check(x.series, { id: x.id, name: x.name, cfg: hlCfg }); });
+        ctx.health = ctx.healths[0];
+      }
       if (C) {
         var cyAns = C.getAnswers(mkt), cyCfg = Object.assign({}, C.CY_DEFAULTS, root.AnalyzeData ? root.AnalyzeData.getCfg() : {});
         ctx.cycles = ctx.indices.map(function (x) {

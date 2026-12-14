@@ -1,4 +1,4 @@
-/* 시장 국면 · 탑다운 점검표 · 생존 원칙 20가지 화면 조각 — analyze.html · journal.html 공용
+/* 첫 번째 규칙(건강한 시장) · 시장 국면 · 탑다운 점검표 · 생존 원칙 20가지 화면 조각 — analyze.html · journal.html 공용
  * 그리기만 한다. 버튼 처리는 각 화면이 data-* 속성으로 받는다.
  *   data-cy="질문id" data-v="yes|no"         시장 국면 직접 확인 답
  *   data-td="항목id" data-v="yes|no|hard"     점검표 직접 확인 답
@@ -88,6 +88,21 @@ function cycleCard(list, opts) {
   return (list || []).map(function (c) { return cycleBlock(c, opts); }).join("");
 }
 
+// ── 첫 번째 규칙 · 건강한 시장 ──
+function healthBlock(hl) {
+  if (!hl) return "";
+  if (!hl.ok) return '<div class="cyb"><b>' + esc(hl.name || "") + "</b> " + esc(hl.text) + "</div>";
+  var h = '<div class="cyb"><div class="top"><span>' + esc(hl.name) + "</span><b>" + esc(hl.label) + "</b>" +
+    chip(hl.count + "/3 충족", hl.cls) + '<span class="small">' + esc(hl.asof) + " 기준</span></div>";
+  h += '<p class="why">' + esc(hl.act) + "</p>";
+  hl.conds.forEach(function (x) { h += itemRow({ state: x.met ? "ok" : "no", text: x.text, note: x.note }, {}, "", false); });
+  h += '<p class="small">' + esc(hl.path.text) + "</p></div>";
+  return h;
+}
+function healthCard(list) {
+  return (list || []).map(healthBlock).join("");
+}
+
 // ── 탑다운 점검표 ──
 var BASIS = (root.AnalyzeTopDown && root.AnalyzeTopDown.BASIS) || ["20일선 이탈", "60일선 이탈", "지지선 붕괴", "전저점 이탈", "하이킨아시 음봉 전환", "기타"];
 function input(name, label, val, type, wide, ph) {
@@ -147,6 +162,6 @@ function principlesCard(P) {
   }).join("") + "</div>";
 }
 
-root.AnalyzeUI = { injectCSS: injectCSS, cycleCard: cycleCard, cycleBlock: cycleBlock, tdCard: tdCard, principlesCard: principlesCard,
+root.AnalyzeUI = { injectCSS: injectCSS, healthCard: healthCard, healthBlock: healthBlock, cycleCard: cycleCard, cycleBlock: cycleBlock, tdCard: tdCard, principlesCard: principlesCard,
   chip: chip, esc: esc, VTXT: VTXT, VCLS: VCLS };
 })(this);
