@@ -93,7 +93,7 @@ function healthBlock(hl) {
   if (!hl) return "";
   if (!hl.ok) return '<div class="cyb"><b>' + esc(hl.name || "") + "</b> " + esc(hl.text) + "</div>";
   var h = '<div class="cyb"><div class="top"><span>' + esc(hl.name) + "</span><b>" + esc(hl.label) + "</b>" +
-    chip(hl.count + "/3 충족", hl.cls) + '<span class="small">' + esc(hl.asof) + " 기준</span></div>";
+    chip("오늘 " + hl.count + "/3 충족", hl.rawCls || hl.cls) + '<span class="small">' + esc(hl.asof) + " 기준</span></div>";
   h += '<p class="why">' + esc(hl.act) + "</p>";
   hl.conds.forEach(function (x) { h += itemRow({ state: x.met ? "ok" : "no", text: x.text, note: x.note }, {}, "", false); });
   h += '<p class="small">' + esc(hl.path.text) + "</p></div>";

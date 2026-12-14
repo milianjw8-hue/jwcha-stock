@@ -90,7 +90,7 @@ function check(t, others) {
   // 01 시장에 동기화: 첫 번째 규칙(건강한 시장 3조건). 3/3 지킴, 1/3 이하 어김, 2/3은 소액이었는지 직접 답한다
   var hl = td && td.health;
   if (hl) set("01", hl.level === "buy" ? "yes" : hl.level === "rest" ? "no" : "",
-    "첫 번째 규칙 " + hl.count + "/3 · " + hl.label + (hl.level === "careful" ? " (소액으로 들어갔는지 직접 답해 주세요)" : ""));
+    "첫 번째 규칙 " + hl.label + " (오늘 조건 " + hl.count + "/3)" + (hl.level === "careful" ? " (소액으로 들어갔는지 직접 답해 주세요)" : ""));
   // 05 정배열 + (수급 또는 거래량)
   var k3 = stageItem(td, "stock", "k3"), k6 = stageItem(td, "stock", "k6"), rv = t.snap && t.snap.analysis ? t.snap.analysis.rvol : null;
   if (k3) set("05", k3 === "ok" && (k6 === "ok" || (rv != null && rv >= 1)) ? "yes" : "no");
