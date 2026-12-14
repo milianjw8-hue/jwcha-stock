@@ -7,21 +7,23 @@
  *
  * 표 1-1 순서(2단계 50일선 위? → 3단계 50일선 기울기 위? → 4단계 200일선 기울기 위?)도 함께 보여 준다.
  * 기울기 = 이동평균의 오늘 값과 N거래일 전 값의 차이(%). 횡보 범위 안이면 '옆으로 누움'(충족 아님).
- * 기울기를 재는 기간과 횡보 범위는 책에 없어 임시 기준값이다 (HL_DEFAULTS, 분석 화면의 '판정 기준값'에서 바꿈).
+ * ③ 200일선 기울기는 그랜빌 판정과 같은 기준(엔진의 maLong·slopeLag·slopeFlat)으로 잰다.
+ *   두 카드가 같은 날 200일선 방향을 서로 다르게 말하지 않게 하기 위해서다.
+ * ② 50일선 기울기를 재는 기간과 횡보 범위는 책에 없어 임시 기준값이다 (HL_DEFAULTS).
  *
  * 탑다운 점검표 1단계보다 먼저 본다. '쉬는 것이 전략'이면 1단계를 중단으로 낮춘다.
  */
 (function (root) {
 "use strict";
+var E = root.AnalyzeEngine || require("./analyze-engine.js");
 
 var HL_DEFAULTS = {
   hlFast: 50,         // 책: 50일선
-  hlSlow: 200,        // 책: 200일선
   hlFastDays: 10,     // 임시: 50일선 기울기를 몇 거래일 전과 비교하나
-  hlFastFlat: 0.2,    // 임시: 50일선 변화가 ±이 % 안이면 옆으로 누움
-  hlSlowDays: 20,     // 임시: 200일선 기울기를 몇 거래일 전과 비교하나
-  hlSlowFlat: 0.1     // 임시: 200일선 변화가 ±이 % 안이면 옆으로 누움
+  hlFastFlat: 0.2     // 임시: 50일선 변화가 ±이 % 안이면 옆으로 누움
+  // 200일선은 엔진 기준값을 쓴다: maLong(200), slopeLag(20), slopeFlat(±0.5%)
 };
+function slowCfg() { var D = E.DEFAULTS; return { maLong: D.maLong, slopeLag: D.slopeLag, slopeFlat: D.slopeFlat }; }
 
 var LEVELS = {
   buy:     { label: "매수 가능한 시장", tone: "good", cls: "go", act: "세 가지 모두 충족이에요. 매수할 수 있는 시장이에요." },
@@ -38,7 +40,9 @@ var DIR_TXT = { up: "위로", flat: "옆으로 누움", down: "아래로", unkno
 // series: 지수 일봉 {d,c,...}, opts: {id, name, cfg}
 function check(series, opts) {
   opts = opts || {};
-  var cfg = Object.assign({}, HL_DEFAULTS, opts.cfg || {});
+  var cfg = Object.assign({}, HL_DEFAULTS, slowCfg(), opts.cfg || {});
+  // 200일선 기울기 = 엔진(그랜빌)과 같은 값
+  cfg.hlSlow = cfg.maLong; cfg.hlSlowDays = cfg.slopeLag; cfg.hlSlowFlat = cfg.slopeFlat;
   var need = cfg.hlSlow + cfg.hlSlowDays;
   if (!series || !series.c || series.c.length < need) {
     return { ok: false, id: opts.id, name: opts.name, text: "건강한 시장 조건을 볼 자료가 부족해요 (" + need + "거래일 필요)." };
@@ -88,7 +92,7 @@ function snapshot(h) {
     slope200: h.slope200 == null ? null : Math.round(h.slope200 * 100) / 100 };
 }
 
-function getCfgHL() { var c = root.AnalyzeData ? root.AnalyzeData.getCfg() : {}; return Object.assign({}, HL_DEFAULTS, c); }
+function getCfgHL() { var c = root.AnalyzeData ? root.AnalyzeData.getCfg() : {}; return Object.assign({}, HL_DEFAULTS, slowCfg(), c); }
 
 var API = { HL_DEFAULTS: HL_DEFAULTS, LEVELS: LEVELS, check: check, effect: effect, snapshot: snapshot, getCfg: getCfgHL };
 if (typeof module !== "undefined" && module.exports) module.exports = API;

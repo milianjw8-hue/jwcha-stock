@@ -135,7 +135,7 @@ a.lnk{color:var(--accent)}
 
 <section class="card" id="hl-card">
   <h2>첫 번째 규칙 · 건강한 시장인가</h2>
-  <p class="small">매수 전에 가장 먼저 봐요. ① 지수가 50일선 위 ② 50일선 기울기 위 ③ 200일선 기울기 위. 세 가지 모두면 매수 가능, 두 가지면 신중하게 소액으로만, 한 가지 이하면 쉬어요. 한 가지 이하면 아래 점검표 1단계가 중단이 돼요. 기울기를 재는 기간과 횡보 범위는 책에 없어 임시 기준값이에요.</p>
+  <p class="small">매수 전에 가장 먼저 봐요. ① 지수가 50일선 위 ② 50일선 기울기 위 ③ 200일선 기울기 위. 세 가지 모두면 매수 가능, 두 가지면 신중하게 소액으로만, 한 가지 이하면 쉬어요. 한 가지 이하면 아래 점검표 1단계가 중단이 돼요. 200일선 기울기는 그랜빌 판정과 같은 기준(20거래일 전 대비 ±0.5%)으로 재요. 50일선 기울기를 재는 기간과 횡보 범위는 책에 없어 임시 기준값이에요.</p>
   <div id="hl-body"><p class="small">계산 중…</p></div>
 </section>
 
@@ -505,10 +505,10 @@ var CFG_FIELDS = [
   ["tdPosMin", "점검표 · 투입 비중 하한 (%)"], ["tdPosMax", "점검표 · 투입 비중 상한 (%)"], ["tdPosHard", "점검표 · 투입 비중 최대 (%)"],
   ["tdAcctLoss", "점검표 · 계좌 손실 한도 (%)"],
   ["hlFastDays", "첫 규칙 · 50일선 기울기 비교 (거래일, 임시)"], ["hlFastFlat", "첫 규칙 · 50일선 횡보 범위 (±%, 임시)"],
-  ["hlSlowDays", "첫 규칙 · 200일선 기울기 비교 (거래일, 임시)"], ["hlSlowFlat", "첫 규칙 · 200일선 횡보 범위 (±%, 임시)"],
   ["cyBreakVol", "국면 · 돌파 거래량 (배)"], ["cyValUp", "국면 · 거래대금 증가 (%)"], ["cyHaBull", "국면 · HA 양봉 (10일 중)"],
   ["cyHot", "국면 · 과열 이격도"], ["cyHot2", "국면 · 강한 과열 이격도"], ["cyAtrX", "국면 · 갭 하락 (ATR 배)"],
-  ["cyValDown", "국면 · 침체 거래대금 (최대 대비 %)"], ["cyMinConf", "국면 · 확정 최소 비율"]
+  ["cyValDown", "국면 · 침체 거래대금 (최대 대비 %)"], ["cyMinConf", "국면 · 확정 최소 비율"],
+  ["cyMinJudged", "국면 · 우선할 최소 판정 항목 수"]
 ];
 var ALL_DEF = Object.assign({}, E.DEFAULTS, T.TD_DEFAULTS, C.CY_DEFAULTS, HL.HL_DEFAULTS);
 function renderCfg() {

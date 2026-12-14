@@ -329,9 +329,12 @@ def main() -> None:
 
     # 지난 목록의 이름을 재사용해 이름 조회를 줄인다
     prev_names: dict[str, str] = {}
+    prev_items: dict[str, dict] = {}
     try:
         for it in json.loads(LIST_OUT.read_text(encoding="utf-8")).get("items", []):
             prev_names[it.get("id")] = it.get("name") or ""
+            if isinstance(it, dict) and it.get("id"):
+                prev_items[it["id"]] = it
     except (OSError, json.JSONDecodeError, AttributeError):
         pass
 
@@ -346,6 +349,16 @@ def main() -> None:
         except Exception as e:  # noqa: BLE001 — 한 종목 실패가 전체를 막지 않게
             print(f"  실패 {cid}: {e}")
             failed.append({"id": cid, "error": str(e)[:200]})
+            # 한 번 실패했다고 지난 자료를 지우지 않는다. 지난 파일과 목록 항목을 그대로 둔다.
+            old = DATA_DIR / f"{slug_of(cid)}.json"
+            if old.exists():
+                written.add(old.name)
+                keep = dict(prev_items.get(cid) or {"id": cid, "slug": slug_of(cid),
+                            "name": meta["name"] or prev_names.get(cid, "") or cid,
+                            "market": mkt, "from": meta["from"]})
+                keep["stale"] = True
+                items.append(keep)
+                print(f"  {cid}: 지난 자료 유지 ({keep.get('asof', '날짜 미상')})")
             continue
         name = meta["name"] or (INDEX[cid][2] if cid in INDEX else "") or prev_names.get(cid, "")
         if not name and mkt == "kr":
@@ -366,7 +379,8 @@ def main() -> None:
         print(f"  {cid:8s} {name} · {len(bars['d'])}봉 · {bars['d'][-1]}")
         time.sleep(0.3)
 
-    # 오늘 대상이 아닌 지난 파일은 지운다 (스캔 후보는 매일 바뀐다)
+    # 오늘 대상이 아닌 지난 파일은 지운다 (스캔 후보는 매일 바뀐다).
+    # 조회에 실패한 대상의 지난 파일은 위에서 written에 넣어 남겨 둔다.
     for f in DATA_DIR.glob("*.json"):
         if f.name not in written:
             f.unlink()
@@ -379,8 +393,9 @@ def main() -> None:
         "fetchedAt": now, "source": "Yahoo Finance 일봉 (지연 시세)",
         "items": items, "failed": failed,
     }, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"완료: {len(items)}개 저장, {len(failed)}개 실패")
-    if targets and not items:
+    fresh = sum(1 for it in items if not it.get("stale"))
+    print(f"완료: {fresh}개 새로 저장, {len(failed)}개 실패 (그중 {len(items) - fresh}개는 지난 자료 유지)")
+    if targets and not fresh:
         raise SystemExit("모든 종목 조회 실패 — 시세 서버 응답을 확인하세요")
 
 

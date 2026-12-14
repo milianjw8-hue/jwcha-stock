@@ -208,6 +208,16 @@ function analyze(data, userCfg) {
   // 구간형 신호: 조건이 처음 맞은 날을 신호일로 본다
   function condB4(i) { return state[i] === "down" && disp[i] != null && disp[i] < cfg.buy4; }
   function condS1(i) { return state[i] === "up" && disp[i] != null && disp[i] > cfg.sell1; }
+  // 매수 3: 상승하는 200일선 근처(이격도 buy3Lo~buy3Hi)까지 눌렸다가 다시 오르는 날
+  function inB3Band(j) { return disp[j] != null && disp[j] >= cfg.buy3Lo && disp[j] <= cfg.buy3Hi; }
+  function condB3(i) {
+    return i >= 1 && state[i] === "up" && M[i] != null && c[i] > M[i] && inB3Band(i - 1) && c[i] > c[i - 1] && disp[i] > disp[i - 1];
+  }
+  // 같은 눌림 구간에서는 한 번만 낸다. 이격도가 근처 범위를 벗어났다가(위로 멀어지거나 선 아래로) 다시 들어와야 새 구간이다.
+  function b3Before(i) {
+    for (var j = i - 1; j >= 1 && inB3Band(j); j--) if (condB3(j)) return true;
+    return false;
+  }
   // 그 날 새로 나온 그랜빌 신호
   function granvilleAt(i) {
     var out = [];
@@ -215,7 +225,7 @@ function analyze(data, userCfg) {
     var st = state[i], sr = slopeRange(i, cfg.firstLook);
     if (crossUp(i) && st !== "down" && sr.lo < -cfg.slopeFlat) out.push("B1");
     if (crossDn(i) && slope[i] >= cfg.slopeStrong && allSide(i, true)) out.push("B2");
-    if (st === "up" && c[i] > M[i] && disp[i - 1] >= cfg.buy3Lo && disp[i - 1] <= cfg.buy3Hi && c[i] > c[i - 1] && disp[i] > disp[i - 1]) out.push("B3");
+    if (condB3(i) && !b3Before(i)) out.push("B3");
     if (condB4(i) && !condB4(i - 1)) out.push("B4");
     if (condS1(i) && !condS1(i - 1)) out.push("S1");
     if (crossDn(i) && st !== "up" && sr.hi > cfg.slopeFlat) out.push("S2");

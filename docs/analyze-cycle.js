@@ -29,7 +29,8 @@ var CY_DEFAULTS = {
   cyAtr1: 1.0,          // 이 이하면 관망
   cy2Day: 2,            // 2거래일 법칙
   cyValDown: 50,        // 20일 평균 거래대금이 과열기(최근 250일 최대) 대비 이 % 이하
-  cyMinConf: 0.5        // 이 점수 미만이면 '애매'
+  cyMinConf: 0.5,       // 이 점수 미만이면 '애매'
+  cyMinJudged: 3        // 판정 항목이 이보다 적은 국면은, 항목이 충분한 국면이 기준을 넘으면 뒤로 민다
 };
 
 var PHASES = [
@@ -232,11 +233,15 @@ function diagnose(series, opts) {
   var co = corr(series, f, ans, cfg);
   var lists = { early: early(series, f, ans, cfg), mid: mid(series, f, ans, cfg, ha), hot: hot(series, f, ans, cfg), corr: co.items, bear: bear(series, f, ans, cfg, ha, opts.board) };
   var phases = PHASES.map(function (p) { var sc = score(lists[p.key]); return Object.assign({}, p, { items: lists[p.key], score: sc }); });
-  var best = phases.slice().sort(function (a, b) {
+  var ranked = phases.slice().sort(function (a, b) {
     if (b.score.ratio !== a.score.ratio) return b.score.ratio - a.score.ratio;
     if (b.score.ok !== a.score.ok) return b.score.ok - a.score.ok;
     return CAUTION.indexOf(a.key) - CAUTION.indexOf(b.key);
-  })[0];
+  });
+  // 판정된 항목이 적은 국면이 비율만 높아 이기지 않게 한다.
+  // 판정 항목이 cyMinJudged개 이상이고 점수가 기준 이상인 국면이 있으면 그중에서 고른다. 없으면 전체에서 고른다.
+  var solid = ranked.filter(function (p) { return p.score.judged >= cfg.cyMinJudged && p.score.ratio >= cfg.cyMinConf; });
+  var best = solid.length ? solid[0] : ranked[0];
   // 과열은 중기의 조건(정배열·거래대금 증가·양봉·수급)을 대개 함께 갖는다.
   // 그래서 중기가 1등이어도 과열 항목이 2개 이상 맞고 과열 점수가 기준 이상이면 과열로 본다.
   var hotP = phases.filter(function (p) { return p.key === "hot"; })[0];
