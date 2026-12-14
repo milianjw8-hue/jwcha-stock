@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
+<title>매매일지 — 스윙 콘솔</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0A1A22">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<style>
+body{padding-bottom:28px}
+.back{flex:none;color:var(--dim);text-decoration:none;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;min-height:32px;display:flex;align-items:center}
+.small{font-size:11.5px;color:var(--dim);line-height:1.6}
+.head{border-radius:11px;padding:11px 13px;font-weight:600;font-size:14px;margin-bottom:6px}
+.head.good{background:rgba(46,212,122,.14);color:#B8F0D2;border:1px solid rgba(46,212,122,.35)}
+.head.warn{background:rgba(242,179,61,.14);color:#FFDDA6;border:1px solid rgba(242,179,61,.4)}
+.head.bad{background:rgba(255,91,110,.13);color:#FFC3CB;border:1px solid rgba(255,91,110,.4)}
+.head.neutral{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px}
+.sum div{background:var(--panel2);border-radius:9px;padding:8px 10px}
+.sum span{display:block;font-size:11px;color:var(--dim)}
+.sum b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.tr{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);background:none;color:var(--text);padding:11px 2px;font-family:inherit;cursor:pointer}
+.tr:last-child{border-bottom:none}
+.tr .l1{display:flex;gap:8px;align-items:baseline}
+.tr .l1 b{font-size:14.5px}
+.tr .l1 .cd{font-family:'JetBrains Mono',monospace;color:var(--dim);font-size:11.5px}
+.tr .l1 .pn{margin-left:auto;font-family:'JetBrains Mono',monospace;font-weight:700}
+.tr .l2{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;font-size:11.5px;color:var(--dim);align-items:center}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2 .f{margin:0}
+.f textarea{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px;font-family:inherit;min-height:84px;resize:vertical}
+.f textarea:focus{outline:none;border-color:var(--accent)}
+.f input[type=date]{min-height:44px}
+.pick{display:flex;gap:6px;flex-wrap:wrap}
+.pick button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:99px;padding:8px 14px;font-size:13px;font-family:inherit;cursor:pointer;min-height:38px}
+.pick button.on{background:var(--accent);color:var(--ink);font-weight:700;border-color:var(--accent)}
+.sugg{display:grid;gap:4px;margin-top:4px}
+.sugg button{text-align:left;border:none;background:var(--panel2);color:var(--text);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px;cursor:pointer}
+.sugg button b{font-family:'JetBrains Mono',monospace;margin-right:8px;color:var(--dim);font-weight:500}
+.px{display:flex;gap:8px;align-items:center;font-size:12.5px;margin:-2px 0 8px}
+.px b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.legs{display:grid;gap:8px;margin-bottom:6px}
+.leg{background:var(--panel2);border-radius:10px;padding:8px 10px}
+.leg .lh{display:flex;align-items:center;font-size:12.5px;font-weight:600;margin-bottom:6px}
+.leg .lh button{margin-left:auto;background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;min-width:36px;min-height:32px}
+.leg .g{display:grid;grid-template-columns:1.3fr .8fr 1fr 1fr;gap:6px}
+.leg .g .f{margin:0}.leg .g label{font-size:10.5px}
+.leg .g input,.leg .g select{padding:8px 6px;font-size:14px;min-height:40px}
+.addleg{width:100%;border:1px dashed var(--line);background:none;color:var(--accent);border-radius:9px;padding:9px;font-family:inherit;font-size:13px;cursor:pointer;min-height:40px}
+.tot{font-size:12px;color:var(--dim);margin:4px 0 10px;font-family:'JetBrains Mono',monospace}
+.imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.imgs div{position:relative}
+.imgs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:var(--panel2)}
+.imgs button{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:99px;width:28px;height:28px;cursor:pointer}
+.warns p{margin:4px 0;font-size:12.5px;border-radius:8px;padding:7px 10px;background:rgba(242,179,61,.12);color:#FFDDA6}
+.warns p.bad{background:rgba(255,91,110,.12);color:#FFC3CB}
+.scn{background:var(--panel2);border-radius:9px;padding:9px 11px;font-size:12.5px;margin:6px 0}
+.snap .st{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:12.5px;margin:6px 0}
+.sc h4{font-size:12.5px;margin:12px 0 2px;color:var(--dim);font-weight:600}
+.sci{padding:8px 0;border-bottom:1px dashed rgba(38,80,95,.5)}
+.sci:last-child{border-bottom:none}
+.sci .q{font-size:13px}
+.sci .q b{font-family:'JetBrains Mono',monospace;color:var(--accent);margin-right:6px}
+.sci .w{font-size:11.5px;color:var(--dim);margin-top:2px}
+.yn{display:flex;gap:6px;margin-top:5px;align-items:center}
+.yn button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:5px 11px;font-size:12.5px;font-family:inherit;min-height:34px;cursor:pointer}
+.yn button.on{background:var(--accent);color:var(--ink);font-weight:700;border-color:var(--accent)}
+.yn button.auto{border-style:dashed;border-color:var(--accent)}
+.yn .tag{font-size:10.5px;color:var(--dim);margin-left:4px}
+.rate{font-family:'JetBrains Mono',monospace;font-weight:700}
+.sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--ink) 30%);padding:14px 0 6px}
+details summary{cursor:pointer;font-size:13px;color:var(--dim);padding:6px 0;min-height:36px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1 id="ttl">매매일지</h1>
+    <a class="back" href="dashboard.html">대시보드</a>
+    <a class="back" href="analyze.html">분석</a>
+    <a class="back" href="index.html">← 콘솔</a>
+  </div>
+  <p class="asof">이 기기에만 저장돼요 · 백업은 내보내기로</p>
+</header>
+
+<main>
+<!-- ═══ 목록 ═══ -->
+<div id="v-list">
+<section class="card">
+  <div class="sum" id="sum"></div>
+  <div class="btnrow"><button class="act" id="new">새 매매 기록</button></div>
+</section>
+<section class="card">
+  <h2>매매 기록 <span class="r" id="cnt"></span></h2>
+  <div id="list"></div>
+</section>
+<section class="card">
+  <h2>백업</h2>
+  <p class="small">기록과 차트 이미지는 이 휴대폰 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 지워지니 가끔 내보내 두세요. 파일에는 계좌 규모와 매매 내용이 들어 있으니 공개된 곳에 올리지 마세요.</p>
+  <div class="btnrow"><button class="act ghost" id="exp">JSON 내보내기</button><button class="act ghost" id="imp">가져오기</button></div>
+  <input type="file" id="imp-file" accept="application/json,.json" hidden>
+</section>
+</div>
+
+<!-- ═══ 기록 쓰기 ═══ -->
+<div id="v-form" hidden>
+<section class="card">
+  <h2>종목</h2>
+  <div class="f"><label for="f-name">종목명 · 코드</label><input id="f-name" type="text" autocomplete="off" placeholder="삼성전자, 005930, NVDA"></div>
+  <div class="sugg" id="f-sugg"></div>
+  <div class="row2">
+    <div class="f"><label for="f-code">종목코드 (자동)</label><input id="f-code" type="text" readonly></div>
+    <div class="f"><label for="f-sector">섹터</label><input id="f-sector" type="text" placeholder="자동으로 채워요, 고칠 수 있어요"></div>
+  </div>
+  <div class="px" id="f-px"></div>
+  <div class="f"><label>매매 전략</label><div class="pick" id="f-strat"><button data-v="눌림">눌림</button><button data-v="돌파">돌파</button><button data-v="상따">상따</button></div></div>
+  <div class="f"><label>매매 방식</label><div class="pick" id="f-style"><button data-v="데이트레이딩">데이트레이딩</button><button data-v="종가베팅">종가베팅</button><button data-v="스윙">스윙</button></div></div>
+  <div class="f"><label for="f-mat">재료 (쉼표로 구분)</label><input id="f-mat" type="text" placeholder="HBM 수주, 실적 개선"></div>
+</section>
+
+<section class="card">
+  <h2>매매 계획 <span class="r">원칙 09 · 10 · 11 · 14 · 15</span></h2>
+  <div class="f"><label for="p-reason">근거 (한 문장)</label><textarea id="p-reason" placeholder="예: 반도체 주도 섹터에서 20일선 지지와 거래량 1.5배를 확인"></textarea></div>
+  <div class="row2">
+    <div class="f"><label for="p-entry">계획 매수가</label><input id="p-entry" type="number" step="any" inputmode="decimal"></div>
+    <div class="f"><label for="p-target">목표가</label><input id="p-target" type="number" step="any" inputmode="decimal"></div>
+    <div class="f"><label for="p-stop">손절가</label><input id="p-stop" type="number" step="any" inputmode="decimal"></div>
+    <div class="f"><label for="p-basis">손절 근거</label><select id="p-basis"><option value="">고르기</option></select></div>
+    <div class="f"><label for="p-account" id="l-account">계좌 규모</label><input id="p-account" type="number" step="any" inputmode="decimal"></div>
+    <div class="f"><label for="p-amount" id="l-amount">투입 금액</label><input id="p-amount" type="number" step="any" inputmode="decimal" placeholder="비우면 매수 금액"></div>
+    <div class="f"><label for="p-weight">매수 뒤 전체 주식 비중 (%)</label><input id="p-weight" type="number" step="any" inputmode="decimal"></div>
+  </div>
+  <div class="scn" id="p-scn"></div>
+  <p class="small" id="p-calc"></p>
+</section>
+
+<section class="card">
+  <h2>매수</h2>
+  <div class="legs" id="buys"></div>
+  <button class="addleg" data-add="buys">+ 매수 차수 추가</button>
+  <p class="tot" id="buys-tot"></p>
+  <h2>매도</h2>
+  <div class="legs" id="sells"></div>
+  <button class="addleg" data-add="sells">+ 매도 차수 추가</button>
+  <p class="tot" id="sells-tot"></p>
+  <div class="head neutral" id="res"></div>
+</section>
+
+<section class="card">
+  <h2>차트 첨부</h2>
+  <div class="imgs" id="imgs"></div>
+  <button class="addleg" id="img-add">+ 사진 넣기</button>
+  <input type="file" id="img-file" accept="image/*" multiple hidden>
+  <p class="small">사진은 긴 변 1280픽셀로 줄여 이 기기에 저장해요.</p>
+</section>
+
+<section class="card">
+  <h2>매매 복기</h2>
+  <div class="f"><label for="f-review">복기</label><textarea id="f-review" placeholder="계획대로 했는지, 시장·섹터·종목은 어땠는지"></textarea></div>
+  <div class="f"><label for="f-improve">개선점 (원칙 20)</label><textarea id="f-improve" placeholder="다음 매매에서 바꿀 한 가지"></textarea></div>
+</section>
+
+<section class="card snap">
+  <h2>진입 때 판정 <span class="r" id="snap-when"></span></h2>
+  <div id="snap"></div>
+  <button class="act ghost" id="snap-go">첫 매수일 기준으로 다시 판정</button>
+  <p class="small">저장할 때 첫 매수일 종가까지의 일봉으로 분석·시장 국면·탑다운 점검표를 계산해 함께 남겨요. 점검표의 직접 확인 답은 분석 화면에 지금 저장된 답을 씁니다.</p>
+</section>
+
+<section class="card sc">
+  <h2>원칙 셀프체크 <span class="r rate" id="sc-rate"></span></h2>
+  <p class="small">점선 버튼은 기록과 판정에서 자동으로 채운 답이에요. 직접 누르면 그 답이 우선하고, 같은 버튼을 다시 누르면 자동 답으로 돌아가요. 프로세스 준수율은 20원칙 중 '예' ÷ ('예' + '아니오')예요.</p>
+  <div id="sc"></div>
+</section>
+
+<section class="card">
+  <div class="warns" id="warns"></div>
+  <div class="btnrow sticky"><button class="act ghost" id="cancel">취소</button><button class="act" id="save">수정 완료</button></div>
+  <button class="act danger" id="del" hidden style="margin-top:10px">이 기록 지우기</button>
+</section>
+</div>
+
+<p class="disc">매매일지는 판단을 기록하고 돌아보기 위한 개인용 도구예요. 손익은 평균 단가로 계산하며 수수료와 세금은 빼지 않았어요. 가격은 일봉·지연 자료라 실시간이 아니에요.</p>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="analyze-engine.js"></script>
+<script src="analyze-data.js"></script>
+<script src="analyze-cycle.js"></script>
+<script src="analyze-health.js"></script>
+<script src="analyze-topdown.js"></script>
+<script src="analyze-principles.js"></script>
+<script src="journal-store.js"></script>
+<script>
+(function () {
+"use strict";
+var E = window.AnalyzeEngine, A = window.AnalyzeData, C = window.AnalyzeCycle, T = window.AnalyzeTopDown, P = window.AnalyzePrinciples, S = window.JournalStore;
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { var d = document.createElement("div"); d.textContent = String(s == null ? "" : s); return d.innerHTML; }
+function nf(n, dg) { return (n == null || !isFinite(n)) ? "—" : Number(n).toLocaleString("ko-KR", { maximumFractionDigits: dg == null ? 2 : dg }); }
+function pf(n) { return (n == null || !isFinite(n)) ? "—" : (n >= 0 ? "+" : "") + n.toFixed(2) + "%"; }
+function chip(t, c) { return '<span class="chip ' + (c || "") + '">' + esc(t) + "</span>"; }
+var toastT;
+function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2600); }
+function today() { var d = new Date(Date.now() + 9 * 36e5); return d.toISOString().slice(0, 10); }
+var VTXT = { go: "진행", wait: "대기", stop: "중단" }, VCLS = { go: "go", wait: "warn", stop: "bad" };
+var HLC = { buy: "go", careful: "warn", rest: "bad" };
+
+var trades = [], cur = null, names = null;
+S.persist();
+A.loadNames().then(function (m) { names = m || {}; });
+
+// ═══ 목록 ═══
+function loadList() {
+  return S.all().then(function (a) {
+    trades = a.sort(function (x, y) { return (P.result(y).entryDate || y.createdAt || "") < (P.result(x).entryDate || x.createdAt || "") ? -1 : 1; });
+    renderList();
+  }).catch(function (e) { $("list").innerHTML = '<p class="small">' + esc(e.message) + "</p>"; });
+}
+function renderList() {
+  var closed = trades.filter(function (t) { return P.result(t).closed; });
+  var open = trades.length - closed.length;
+  var rates = trades.map(function (t) { return P.compliance(t).rate; }).filter(function (r) { return r != null; });
+  var avgRate = rates.length ? rates.reduce(function (a, b) { return a + b; }, 0) / rates.length : null;
+  var wins = closed.filter(function (t) { return P.result(t).pnl > 0; }).length;
+  $("sum").innerHTML = "<div><span>기록</span><b>" + trades.length + "</b></div><div><span>청산 · 보유</span><b>" + closed.length + " · " + open + "</b></div>" +
+    "<div><span>승률</span><b>" + (closed.length ? Math.round(wins / closed.length * 100) + "%" : "—") + "</b></div>" +
+    '<div style="grid-column:1/-1"><span>평균 프로세스 준수율</span><b>' + (avgRate != null ? avgRate.toFixed(0) + "%" : "—") + "</b></div>";
+  $("cnt").textContent = trades.length ? trades.length + "건" : "";
+  $("list").innerHTML = trades.length ? trades.map(function (t) {
+    var r = P.result(t), cp = P.compliance(t), kr = E.marketOf(t.code || "") === "kr";
+    var col = r.pnlPct == null ? "var(--dim)" : kr ? (r.pnlPct >= 0 ? "var(--up-kr)" : "var(--down)") : (r.pnlPct >= 0 ? "var(--up)" : "var(--bad)");
+    var td = t.snap && t.snap.topdown;
+    return '<button class="tr" data-id="' + esc(t.id) + '"><div class="l1"><b>' + esc(t.name || t.code || "이름 없음") + '</b><span class="cd">' + esc(t.code || "") +
+      '</span><span class="pn" style="color:' + col + '">' + (r.closed ? pf(r.pnlPct) : r.buyQty ? "보유중" : "기록 중") + "</span></div>" +
+      '<div class="l2">' + esc(r.entryDate || "날짜 없음") + (t.strategy ? chip(t.strategy) : "") + (t.style ? chip(t.style) : "") +
+      (td ? chip(td.allGo ? "전 단계 진행" : "단계 미통과", td.allGo ? "go" : "warn") : "") +
+      (td && td.health ? chip("첫 규칙 " + ({ buy: "매수", careful: "신중", rest: "쉬기" }[td.health.level] || ""), HLC[td.health.level]) : "") +
+      (td && td.cycle ? chip(td.cycle.label + (td.cycle.sure ? "" : "?")) : "") +
+      (cp.rate != null ? chip("준수 " + cp.rate.toFixed(0) + "%", cp.rate >= 80 ? "go" : cp.rate >= 60 ? "warn" : "bad") : "") + "</div></button>";
+  }).join("") : '<p class="small">아직 기록이 없어요. 분석 화면에서 "이 판정으로 매매일지 쓰기"를 누르거나 위 버튼으로 시작하세요.</p>';
+}
+$("list").addEventListener("click", function (e) { var b = e.target.closest(".tr"); if (b) openForm(trades.filter(function (t) { return t.id === b.dataset.id; })[0]); });
+$("new").addEventListener("click", function () { openForm(null); });
+$("exp").addEventListener("click", function () {
+  S.all().then(function (a) {
+    var url = URL.createObjectURL(S.exportBlob(a)), x = document.createElement("a");
+    x.href = url; x.download = "jwcha-journal-" + today() + ".json"; document.body.appendChild(x); x.click(); x.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000); toast(a.length + "건을 내보냈어요");
+  });
+});
+$("imp").addEventListener("click", function () { $("imp-file").click(); });
+$("imp-file").addEventListener("change", function () {
+  var f = this.files[0]; this.value = ""; if (!f) return;
+  f.text().then(function (txt) { return S.importData(JSON.parse(txt)); })
+    .then(function (r) { toast("새로 " + r.added + "건, 갱신 " + r.updated + "건, 그대로 " + r.skipped + "건"); loadList(); })
+    .catch(function (e) { toast("가져오지 못했어요: " + e.message); });
+});
+
+// ═══ 기록 쓰기 ═══
+T.BASIS.forEach(function (b) { var o = document.createElement("option"); o.textContent = b; $("p-basis").appendChild(o); });
+var PLAN = { reason: "p-reason", entry: "p-entry", target: "p-target", stop: "p-stop", basis: "p-basis", account: "p-account", amount: "p-amount", stockWeight: "p-weight" };
+function blank(code) {
+  return { id: S.newId(), code: code || "", name: "", sector: "", strategy: "", style: "", materials: "",
+    plan: { account: T.getAccount() || "" }, buys: [{ date: today(), hour: "", price: "", qty: "" }], sells: [],
+    images: [], review: "", improve: "", selfcheck: {}, snap: null };
+}
+function openForm(t, code) {
+  cur = t ? JSON.parse(JSON.stringify(t)) : blank(code);
+  cur._new = !t;
+  $("v-list").hidden = true; $("v-form").hidden = false; $("del").hidden = !t;
+  $("ttl").textContent = t ? "기록 고치기" : "새 매매 기록";
+  $("f-name").value = cur.name ? cur.name : cur.code; $("f-code").value = cur.code; $("f-sector").value = cur.sector || "";
+  $("f-mat").value = cur.materials || ""; $("f-review").value = cur.review || ""; $("f-improve").value = cur.improve || "";
+  setPick("f-strat", cur.strategy); setPick("f-style", cur.style);
+  Object.keys(PLAN).forEach(function (k) { $(PLAN[k]).value = cur.plan[k] == null ? "" : cur.plan[k]; });
+  renderLegs(); renderImgs(); renderSnap(); refresh(); window.scrollTo(0, 0);
+  if (cur.code) setCode(cur.code, cur.name, !t);
+  else $("f-px").innerHTML = "";
+}
+function closeForm() { cur = null; $("v-form").hidden = true; $("v-list").hidden = false; $("ttl").textContent = "매매일지"; history.replaceState(null, "", "journal.html"); loadList(); }
+function setPick(id, v) { Array.prototype.forEach.call($(id).children, function (b) { b.classList.toggle("on", b.dataset.v === v); }); }
+["f-strat", "f-style"].forEach(function (id) {
+  $(id).addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || !cur) return;
+    var key = id === "f-strat" ? "strategy" : "style";
+    cur[key] = cur[key] === b.dataset.v ? "" : b.dataset.v; setPick(id, cur[key]);
+  });
+});
+
+// 종목 찾기 → 코드·섹터·가격 자동
+var sT;
+$("f-name").addEventListener("input", function () {
+  clearTimeout(sT); var v = this.value;
+  sT = setTimeout(function () {
+    if (!v.trim()) { $("f-sugg").innerHTML = ""; return; }
+    A.suggest(v).then(function (list) {
+      $("f-sugg").innerHTML = list.slice(0, 6).map(function (x) { return '<button data-id="' + esc(x.id) + '" data-nm="' + esc(x.name) + '"><b>' + esc(x.id) + "</b>" + esc(x.name) + "</button>"; }).join("");
+    });
+  }, 180);
+});
+$("f-sugg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; $("f-sugg").innerHTML = ""; setCode(b.dataset.id, b.dataset.nm, true); });
+$("f-name").addEventListener("change", function () {
+  var v = this.value; if (!v.trim() || (cur && cur.code && v === cur.name)) return;
+  A.resolve(v).then(function (it) { if (it) { $("f-sugg").innerHTML = ""; setCode(it.id, it.name, true); } });
+});
+function setCode(code, name, fillPlan) {
+  if (!cur) return;
+  var changed = cur.code !== code;
+  cur.code = code; $("f-code").value = code;
+  if (name && name !== code) { cur.name = name; $("f-name").value = name; }
+  var kr = E.marketOf(code) === "kr", unit = kr ? "원" : "달러";
+  $("l-account").textContent = "계좌 규모 (" + unit + ")"; $("l-amount").textContent = "투입 금액 (" + unit + ")";
+  if (!$("f-sector").value && names && names[code] && names[code][1]) { $("f-sector").value = names[code][1]; }
+  if (!$("f-sector").value && !names) A.loadNames().then(function (m) { names = m || {}; if (cur && !$("f-sector").value && names[code]) $("f-sector").value = names[code][1] || ""; });
+  if (fillPlan && (changed || cur._new)) {           // 분석 화면 점검표에 적어 둔 계획을 가져온다
+    var inp = T.getStore(code).inputs || {};
+    Object.keys(PLAN).forEach(function (k) { if (!$(PLAN[k]).value && inp[k]) $(PLAN[k]).value = inp[k]; });
+    if (changed && cur.snap) cur.snap = null;
+    refresh();
+  }
+  $("f-px").innerHTML = '<span class="small">가격 불러오는 중…</span>';
+  A.loadSeries(code).then(function (s) {
+    if (!cur || cur.code !== code) return;
+    if (!s) { $("f-px").innerHTML = '<span class="small">이 종목의 일봉 자료가 아직 없어요. 분석 화면에서 자료를 요청하면 판정 스냅샷도 남길 수 있어요.</span>'; return; }
+    if (!cur.name && s.name) { cur.name = s.name; $("f-name").value = s.name; }
+    var n = s.c.length, ch = (s.c[n - 1] / s.c[n - 2] - 1) * 100;
+    $("f-px").innerHTML = "<span>현재가</span><b>" + nf(s.c[n - 1], kr ? 0 : 2) + "</b>" + chip(pf(ch)) + '<span class="small">' + esc(s.asof) + " 종가 · 지연 시세</span>" +
+      '<button class="act ghost" id="px-use" style="width:auto;margin:0 0 0 auto;padding:6px 10px;min-height:34px;font-size:12px">매수가로</button>';
+    $("px-use").onclick = function () { if ($("p-entry").value === "") $("p-entry").value = s.c[n - 1]; var l = cur.buys[cur.buys.length - 1]; if (l && !l.price) { l.price = s.c[n - 1]; renderLegs(); } refresh(); };
+    if (cur._new && !cur.snap) takeSnap(true);
+  });
+}
+
+// 매수·매도 차수
+function hourOpts(v) {
+  var h = '<option value="">시</option>';
+  for (var i = 0; i < 24; i++) h += '<option value="' + i + '"' + (String(v) === String(i) ? " selected" : "") + ">" + ("0" + i).slice(-2) + "시</option>";
+  return h;
+}
+function legHTML(kind, x, i) {
+  return '<div class="leg"><div class="lh">' + (kind === "buys" ? "매수 " : "매도 ") + (i + 1) + '차<button data-del="' + kind + '" data-i="' + i + '" aria-label="이 차수 지우기">×</button></div><div class="g">' +
+    '<div class="f"><label>날짜</label><input type="date" data-k="' + kind + '" data-i="' + i + '" data-f="date" value="' + esc(x.date || "") + '"></div>' +
+    '<div class="f"><label>시</label><select data-k="' + kind + '" data-i="' + i + '" data-f="hour">' + hourOpts(x.hour) + "</select></div>" +
+    '<div class="f"><label>가격</label><input type="number" step="any" inputmode="decimal" data-k="' + kind + '" data-i="' + i + '" data-f="price" value="' + esc(x.price) + '"></div>' +
+    '<div class="f"><label>수량</label><input type="number" step="any" inputmode="decimal" data-k="' + kind + '" data-i="' + i + '" data-f="qty" value="' + esc(x.qty) + '"></div></div></div>';
+}
+function renderLegs() {
+  ["buys", "sells"].forEach(function (k) { $(k).innerHTML = cur[k].map(function (x, i) { return legHTML(k, x, i); }).join(""); });
+}
+document.querySelectorAll("[data-add]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var k = b.dataset.add, last = cur[k][cur[k].length - 1];
+    cur[k].push({ date: last ? last.date : today(), hour: "", price: "", qty: k === "sells" && !cur.sells.length ? P.result(cur).buyQty || "" : "" });
+    renderLegs(); refresh();
+  });
+});
+$("v-form").addEventListener("click", function (e) {
+  var d = e.target.closest("[data-del]"); if (!d) return;
+  cur[d.dataset.del].splice(+d.dataset.i, 1); renderLegs(); refresh();
+});
+$("v-form").addEventListener("input", function (e) {
+  var el = e.target;
+  if (el.dataset.k) { cur[el.dataset.k][+el.dataset.i][el.dataset.f] = el.value; refreshSoon(); return; }
+  if (el.id && el.id.indexOf("p-") === 0) refreshSoon();
+});
+$("v-form").addEventListener("change", function (e) {
+  var el = e.target;
+  if (el.dataset.k) { cur[el.dataset.k][+el.dataset.i][el.dataset.f] = el.value; refresh(); }
+  else if (el.id === "f-improve" || el.id === "f-review" || (el.id && el.id.indexOf("p-") === 0)) refresh();
+});
+var rT; function refreshSoon() { clearTimeout(rT); rT = setTimeout(refresh, 250); }
+
+function collect() {
+  if (!cur) return;
+  cur.name = $("f-name").value.trim() || cur.name; cur.sector = $("f-sector").value.trim(); cur.materials = $("f-mat").value.trim();
+  cur.review = $("f-review").value; cur.improve = $("f-improve").value;
+  Object.keys(PLAN).forEach(function (k) { var v = $(PLAN[k]).value; cur.plan[k] = typeof v === "string" ? v.trim() : v; });
+}
+function refresh() {
+  if (!cur) return;
+  collect();
+  var r = P.result(cur), kr = E.marketOf(cur.code || "") === "kr", dg = kr ? 0 : 2;
+  $("buys-tot").textContent = r.buyQty ? "합계 " + nf(r.buyQty, 4) + "주 · 평균 " + nf(r.buyAvg, dg) + " · 금액 " + nf(r.cost, 0) : "";
+  $("sells-tot").textContent = r.sellQty ? "합계 " + nf(r.sellQty, 4) + "주 · 평균 " + nf(r.sellAvg, dg) : "";
+  $("res").className = "head " + (r.pnl == null ? "neutral" : r.pnl >= 0 ? "good" : "bad");
+  $("res").textContent = r.closed && r.pnl != null ? "결과 · 실현 손익 " + (r.pnl >= 0 ? "+" : "") + nf(r.pnl, dg) + " (" + pf(r.pnlPct) + ")"
+    : r.sellQty && r.pnl != null ? "일부 청산 · 실현 " + (r.pnl >= 0 ? "+" : "") + nf(r.pnl, dg) + " · 남은 수량 " + nf(r.open, 4)
+    : r.buyQty ? "보유중 · " + nf(r.buyQty, 4) + "주" : "매수 차수를 적어 주세요";
+  // 원칙 09 시나리오 · 손익비 · 계좌 리스크
+  var p = cur.plan, entry = +p.entry || r.buyAvg, stop = +p.stop || null, target = +p.target || null;
+  var sc = T.scenario({ reason: p.reason, entry: entry }, { stop: stop, target: target });
+  $("p-scn").innerHTML = (sc.ok ? chip("시나리오 완성", "go") : chip("빠진 것: " + sc.missing.join(", "), "warn")) + " " + esc(sc.text);
+  var bits = [];
+  if (entry && stop && target && entry > stop) bits.push("손익비 1:" + ((target - entry) / (entry - stop)).toFixed(2));
+  if (entry && stop && entry > stop) bits.push("손절폭 −" + ((entry - stop) / entry * 100).toFixed(1) + "%");
+  var amt = +p.amount || r.cost, acct = +p.account;
+  if (amt && acct) { bits.push("투입 비중 " + (amt / acct * 100).toFixed(1) + "%"); if (entry && stop && entry > stop) bits.push("틀리면 계좌의 −" + (amt * (entry - stop) / entry / acct * 100).toFixed(2) + "%"); }
+  $("p-calc").textContent = bits.join(" · ");
+  renderCheck(); renderWarns();
+}
+
+// 차트 이미지
+$("img-add").addEventListener("click", function () { $("img-file").click(); });
+$("img-file").addEventListener("change", function () {
+  var files = Array.prototype.slice.call(this.files); this.value = "";
+  Promise.all(files.map(shrink)).then(function (urls) { urls.filter(Boolean).forEach(function (u) { cur.images.push(u); }); renderImgs(); })
+    .catch(function () { toast("사진을 읽지 못했어요"); });
+});
+function shrink(file) {
+  return new Promise(function (res) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1280 / Math.max(im.width, im.height)), cv = document.createElement("canvas");
+        cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+        cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL("image/jpeg", 0.82));
+      };
+      im.onerror = function () { res(null); };
+      im.src = fr.result;
+    };
+    fr.onerror = function () { res(null); };
+    fr.readAsDataURL(file);
+  });
+}
+function renderImgs() {
+  $("imgs").innerHTML = cur.images.map(function (u, i) { return '<div><a href="' + u + '" target="_blank" rel="noopener"><img src="' + u + '" alt="차트 ' + (i + 1) + '"></a><button data-img="' + i + '" aria-label="사진 지우기">×</button></div>'; }).join("");
+}
+$("imgs").addEventListener("click", function (e) { var b = e.target.closest("[data-img]"); if (!b) return; e.preventDefault(); cur.images.splice(+b.dataset.img, 1); renderImgs(); });
+
+// ═══ 진입 때 판정 스냅샷 ═══
+function takeSnap(quiet) {
+  collect();
+  var code = cur.code; if (!code) { if (!quiet) toast("종목을 먼저 골라 주세요"); return Promise.resolve(); }
+  var date = P.result(cur).entryDate || today(), mine = cur;
+  $("snap").innerHTML = '<p class="small">' + esc(date) + " 기준으로 계산 중…</p>";
+  return A.loadSeries(code).then(function (s) {
+    if (!s) { mine.snap = null; renderSnap(); return; }
+    var res = A.analyzeAt(s, date);
+    if (!res || res.error) { mine.snap = { forDate: date, error: "일봉이 모자라 판정하지 못했어요." }; renderSnap(); return; }
+    var krSec = names && names[code] ? names[code][1] : null;
+    return T.build(code, s, res, { date: date, krSector: krSec }).then(function (ctx) {
+      var store = { answers: T.getStore(code).answers, inputs: Object.assign({}, mine.plan, { entry: mine.plan.entry || P.result(mine).buyAvg || "" }) };
+      var ev = T.evaluate(ctx, store, A.getCfg());
+      mine.snap = { forDate: date, takenAt: new Date().toISOString(), analysis: E.snapshot(res), topdown: T.snapshot(ev, store),
+        sector: ctx.sector ? ctx.sector.name : null };
+      if (mine === cur) { renderSnap(); refresh(); if (!quiet) toast(date + " 기준으로 판정했어요"); }
+    });
+  }).catch(function (e) { if (mine === cur) $("snap").innerHTML = '<p class="small">판정하지 못했어요: ' + esc(e.message) + "</p>"; });
+}
+$("snap-go").addEventListener("click", function () { takeSnap(false); });
+function renderSnap() {
+  var sn = cur && cur.snap;
+  $("snap-when").textContent = sn && sn.forDate ? sn.forDate + " 기준" : "";
+  if (!sn) { $("snap").innerHTML = '<p class="small">아직 판정이 없어요. 저장할 때 자동으로 계산해요.</p>'; return; }
+  if (sn.error) { $("snap").innerHTML = '<p class="small">' + esc(sn.error) + "</p>"; return; }
+  var a = sn.analysis || {}, td = sn.topdown, cy = td && td.cycle, hl = td && td.health, h = "";
+  h += '<div class="head ' + (td && td.allGo ? "good" : "warn") + '">' + esc(td ? td.overall : "점검표 없음") + "</div>";
+  h += '<div class="st"><span class="small">분석</span><span>' + esc(a.headline || "—") + "</span>";
+  h += '<span class="small">3박자</span><span>' + (a.triple ? chip("충족", "go") : chip("미충족")) + " 거래량 " + (a.rvol != null ? a.rvol + "배" : "—") + "</span>";
+  if (hl) h += '<span class="small">첫 번째 규칙</span><span>' + chip(hl.label, HLC[hl.level]) + " " + esc(hl.name + " · 오늘 조건 " + hl.count + "/3") + "</span>";
+  if (cy) h += '<span class="small">시장 국면</span><span>' + esc(cy.name + " " + cy.label + (cy.sure ? "" : " (애매)")) + " · 권장 주식 최대 " + cy.stockMax + "%</span>";
+  if (sn.sector) h += '<span class="small">섹터</span><span>' + esc(sn.sector) + "</span>";
+  h += "</div>";
+  if (td) h += '<div class="pick">' + td.stages.map(function (s) { return chip(s.no + " " + VTXT[s.verdict], VCLS[s.verdict]); }).join("") + "</div>";
+  if (td && td.scenario) h += '<div class="scn">' + esc(td.scenario) + "</div>";
+  $("snap").innerHTML = h;
+}
+
+// ═══ 원칙 셀프체크 ═══
+function checkNow() { return P.check(cur, trades); }
+function renderCheck() {
+  var ck = checkNow(), auto = ck.auto, sc = cur.selfcheck || {};
+  var tmp = { check: ck, selfcheck: sc }, cp = P.compliance(tmp);
+  $("sc-rate").textContent = cp.rate != null ? "준수율 " + cp.rate.toFixed(0) + "%" : "";
+  function row(key, q, label) {
+    var a = sc[key] || "", au = auto[key] || "", w = ck.why[key] || "";
+    return '<div class="sci"><div class="q">' + (label ? "<b>" + label + "</b>" : "") + esc(q) + "</div>" + (w ? '<div class="w">' + esc(w) + "</div>" : "") +
+      '<div class="yn">' + ["yes", "no", "na"].map(function (v) {
+        var on = a ? a === v : au === v;
+        return '<button type="button" data-sc="' + key + '" data-v="' + v + '" class="' + (on ? "on" : "") + (on && !a ? " auto" : "") + '">' + P.ANS[v] + "</button>";
+      }).join("") + (!a && au ? '<span class="tag">자동</span>' : "") + "</div></div>";
+  }
+  var h = "<h4>책 양식 기본 항목</h4>" + P.FORM.map(function (f) { return row(f.id, f.q, ""); }).join("");
+  P.CATS.forEach(function (c) {
+    h += "<h4>" + esc(c.name) + " · " + esc(c.motto) + "</h4>";
+    P.LIST.filter(function (p) { return p.cat === c.key; }).forEach(function (p) { h += row(p.no, p.short + " — " + p.q, p.no); });
+  });
+  $("sc").innerHTML = h;
+}
+$("sc").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-sc]"); if (!b) return;
+  var k = b.dataset.sc; cur.selfcheck = cur.selfcheck || {};
+  if (cur.selfcheck[k] === b.dataset.v) delete cur.selfcheck[k]; else cur.selfcheck[k] = b.dataset.v;
+  renderCheck(); renderWarns();
+});
+
+function warnList() {
+  var out = [], p = cur.plan, r = P.result(cur), entry = +p.entry || r.buyAvg;
+  if (!(+p.stop)) out.push({ bad: true, t: "원칙 10 · 손절가가 없어요. 손절가가 없는 매매는 하지 않아요." });
+  else if (entry && +p.stop >= entry) out.push({ bad: true, t: "원칙 10 · 손절가가 매수가보다 높거나 같아요." });
+  var cd = P.cooling(cur, trades);
+  if (cd.warn) out.push({ bad: true, t: "원칙 18 · " + cd.text });
+  var sc = T.scenario({ reason: p.reason, entry: entry }, { stop: +p.stop || null, target: +p.target || null });
+  if (!sc.ok) out.push({ t: "원칙 09 · 한 문장 시나리오가 완성되지 않았어요 (" + sc.missing.join(", ") + "). 이 상태로는 '진입 가능'으로 보지 않아요." });
+  var hl = cur.snap && cur.snap.topdown && cur.snap.topdown.health;
+  if (hl && hl.level === "rest") out.push({ bad: true, t: "첫 번째 규칙 · 진입 때 건강한 시장 판정이 '쉬기'였어요 (" + hl.name + ", 그날 조건 " + hl.count + "/3). 쉬는 것이 전략인 시장이에요." });
+  else if (hl && hl.level === "careful") out.push({ t: "첫 번째 규칙 · 진입 때 건강한 시장 판정이 '신중'이었어요 (" + hl.name + ", 그날 조건 " + hl.count + "/3). 소액으로만 들어가는 시장이에요." });
+  if (cur.snap && cur.snap.topdown && !cur.snap.topdown.allGo) out.push({ t: "진입 때 탑다운 점검표가 모두 진행은 아니었어요: " + cur.snap.topdown.overall });
+  var miss = P.missingFive(cur);
+  if (r.closed && miss.length) out.push({ t: "원칙 20 · 복기에 빠진 칸: " + miss.join(", ") });
+  return out;
+}
+function renderWarns() { $("warns").innerHTML = warnList().map(function (w) { return '<p class="' + (w.bad ? "bad" : "") + '">' + esc(w.t) + "</p>"; }).join(""); }
+
+// ═══ 저장 ═══
+$("save").addEventListener("click", function () {
+  collect();
+  if (!cur.code) { toast("종목을 골라 주세요"); return; }
+  var r = P.result(cur), p = cur.plan, entry = +p.entry || r.buyAvg;
+  if (!(+p.stop) && !confirm("손절가가 없어요.\n원칙 10: 손절가가 없는 매매는 하지 마라.\n그래도 저장할까요?")) return;
+  var cd = P.cooling(cur, trades);
+  if (cd.warn && cur._new && !confirm(cd.text + "\n그래도 저장할까요?")) return;
+  var need = !cur.snap || cur.snap.forDate !== (r.entryDate || cur.snap.forDate);
+  $("save").disabled = true;
+  (need ? takeSnap(true) : Promise.resolve()).then(function () {
+    var hl = cur.snap && cur.snap.topdown && cur.snap.topdown.health;
+    if (cur._new && hl && hl.level === "rest" && !confirm("첫 번째 규칙: 진입 때 건강한 시장 판정이 '쉬기'예요 (" + hl.name + ", 그날 조건 " + hl.count + "/3).\n쉬는 것이 전략인 시장이에요.\n그래도 저장할까요?")) throw new Error("__cancel");
+    var t = JSON.parse(JSON.stringify(cur)); delete t._new;
+    t.check = P.check(t, trades);
+    if (p.account) T.setAccount(p.account);
+    return S.put(t);
+  }).then(function () { $("save").disabled = false; toast("저장했어요"); closeForm(); })
+    .catch(function (e) { $("save").disabled = false; if (e.message !== "__cancel") toast("저장하지 못했어요: " + e.message); });
+});
+$("cancel").addEventListener("click", function () { if (confirm("고친 내용을 저장하지 않고 닫을까요?")) closeForm(); });
+$("del").addEventListener("click", function () {
+  if (!cur || !confirm((cur.name || cur.code) + " 기록을 지울까요? 되돌릴 수 없어요.")) return;
+  S.del(cur.id).then(function () { toast("지웠어요"); closeForm(); });
+});
+
+// 시작
+loadList().then(function () {
+  var q = new URLSearchParams(location.search), nw = q.get("new"), ed = q.get("id");
+  if (nw) openForm(null, E.canon(nw) || nw);
+  else if (ed) { var t = trades.filter(function (x) { return x.id === ed; })[0]; if (t) openForm(t); }
+});
+})();
+</script>
+</body>
+</html>

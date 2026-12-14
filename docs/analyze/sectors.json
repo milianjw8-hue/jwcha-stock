@@ -1,0 +1,397 @@
+{
+ "note": "탑다운 2단계(섹터)에 쓰는 섹터 대표 ETF와 섹터 내 주요 종목(members). 국내 keywords 는 KIND 업종 이름에서 찾는 말이다. 바꾸면 다음 '분석 자료 갱신' 때부터 반영된다. ETF·종목 코드는 첫 실행 때 받은 이름(yname)으로 꼭 확인할 것.",
+ "kr": [
+  {
+   "id": "091160",
+   "name": "반도체",
+   "etf": "KODEX 반도체",
+   "keywords": [
+    "반도체",
+    "전자부품",
+    "인쇄회로"
+   ],
+   "members": [
+    "005930",
+    "000660",
+    "042700"
+   ]
+  },
+  {
+   "id": "305720",
+   "name": "2차전지",
+   "etf": "KODEX 2차전지산업",
+   "keywords": [
+    "전지",
+    "축전지"
+   ],
+   "members": [
+    "373220",
+    "006400",
+    "051910",
+    "247540"
+   ]
+  },
+  {
+   "id": "091180",
+   "name": "자동차",
+   "etf": "KODEX 자동차",
+   "keywords": [
+    "자동차"
+   ],
+   "members": [
+    "005380",
+    "000270",
+    "012330"
+   ]
+  },
+  {
+   "id": "244580",
+   "name": "바이오",
+   "etf": "KODEX 바이오",
+   "keywords": [
+    "의약",
+    "의료",
+    "생물",
+    "자연과학"
+   ],
+   "members": [
+    "207940",
+    "068270",
+    "326030"
+   ]
+  },
+  {
+   "id": "091170",
+   "name": "은행",
+   "etf": "KODEX 은행",
+   "keywords": [
+    "은행",
+    "금융 지원",
+    "신탁",
+    "기타 금융"
+   ],
+   "members": [
+    "105560",
+    "055550",
+    "086790"
+   ]
+  },
+  {
+   "id": "102970",
+   "name": "증권",
+   "etf": "KODEX 증권",
+   "keywords": [
+    "증권",
+    "금융 지원 서비스"
+   ],
+   "members": [
+    "006800",
+    "016360",
+    "039490"
+   ]
+  },
+  {
+   "id": "140700",
+   "name": "보험",
+   "etf": "KODEX 보험",
+   "keywords": [
+    "보험"
+   ],
+   "members": [
+    "000810",
+    "032830",
+    "005830"
+   ]
+  },
+  {
+   "id": "117700",
+   "name": "건설",
+   "etf": "KODEX 건설",
+   "keywords": [
+    "건설",
+    "건물",
+    "토목"
+   ],
+   "members": [
+    "000720",
+    "028050",
+    "047040"
+   ]
+  },
+  {
+   "id": "139230",
+   "name": "중공업·조선",
+   "etf": "TIGER 200 중공업",
+   "keywords": [
+    "선박",
+    "조선",
+    "중공업",
+    "엔진",
+    "터빈",
+    "항공기"
+   ],
+   "members": [
+    "329180",
+    "009540",
+    "010140",
+    "042660"
+   ]
+  },
+  {
+   "id": "117680",
+   "name": "철강",
+   "etf": "KODEX 철강",
+   "keywords": [
+    "철강",
+    "1차 금속",
+    "금속"
+   ],
+   "members": [
+    "005490",
+    "004020",
+    "010130"
+   ]
+  },
+  {
+   "id": "117460",
+   "name": "에너지화학",
+   "etf": "KODEX 에너지화학",
+   "keywords": [
+    "화학",
+    "석유",
+    "가스",
+    "플라스틱"
+   ],
+   "members": [
+    "096770",
+    "010950",
+    "011170"
+   ]
+  },
+  {
+   "id": "157490",
+   "name": "소프트웨어",
+   "etf": "TIGER 소프트웨어",
+   "keywords": [
+    "소프트웨어",
+    "정보서비스",
+    "자료처리",
+    "컴퓨터 프로그래밍"
+   ],
+   "members": [
+    "035420",
+    "035720",
+    "259960"
+   ]
+  },
+  {
+   "id": "228810",
+   "name": "미디어·콘텐츠",
+   "etf": "TIGER 미디어컨텐츠",
+   "keywords": [
+    "영상",
+    "방송",
+    "음악",
+    "오디오물",
+    "출판"
+   ],
+   "members": [
+    "352820",
+    "041510",
+    "035900"
+   ]
+  },
+  {
+   "id": "228790",
+   "name": "화장품",
+   "etf": "TIGER 화장품",
+   "keywords": [
+    "화장품",
+    "비누"
+   ],
+   "members": [
+    "090430",
+    "051900",
+    "192820"
+   ]
+  },
+  {
+   "id": "140710",
+   "name": "운송",
+   "etf": "KODEX 운송",
+   "keywords": [
+    "운송",
+    "항공",
+    "해운",
+    "창고",
+    "물류"
+   ],
+   "members": [
+    "003490",
+    "011200",
+    "086280"
+   ]
+  },
+  {
+   "id": "228800",
+   "name": "여행·레저",
+   "etf": "TIGER 여행레저",
+   "keywords": [
+    "여행",
+    "숙박",
+    "오락",
+    "카지노"
+   ],
+   "members": [
+    "035250",
+    "008770",
+    "039130"
+   ]
+  }
+ ],
+ "us": [
+  {
+   "id": "XLK",
+   "name": "기술",
+   "etf": "Technology Select Sector SPDR",
+   "members": [
+    "AAPL",
+    "MSFT",
+    "NVDA",
+    "AVGO"
+   ]
+  },
+  {
+   "id": "SMH",
+   "name": "반도체",
+   "etf": "VanEck Semiconductor",
+   "members": [
+    "NVDA",
+    "TSM",
+    "AVGO",
+    "AMD"
+   ]
+  },
+  {
+   "id": "IGV",
+   "name": "소프트웨어",
+   "etf": "iShares Expanded Tech-Software",
+   "members": [
+    "MSFT",
+    "ORCL",
+    "CRM",
+    "ADBE"
+   ]
+  },
+  {
+   "id": "XLC",
+   "name": "커뮤니케이션",
+   "etf": "Communication Services Select Sector SPDR",
+   "members": [
+    "META",
+    "GOOGL",
+    "NFLX"
+   ]
+  },
+  {
+   "id": "XLY",
+   "name": "경기소비재",
+   "etf": "Consumer Discretionary Select Sector SPDR",
+   "members": [
+    "AMZN",
+    "TSLA",
+    "HD"
+   ]
+  },
+  {
+   "id": "XLP",
+   "name": "필수소비재",
+   "etf": "Consumer Staples Select Sector SPDR",
+   "members": [
+    "WMT",
+    "COST",
+    "PG"
+   ]
+  },
+  {
+   "id": "XLF",
+   "name": "금융",
+   "etf": "Financial Select Sector SPDR",
+   "members": [
+    "JPM",
+    "BAC",
+    "V"
+   ]
+  },
+  {
+   "id": "XLV",
+   "name": "헬스케어",
+   "etf": "Health Care Select Sector SPDR",
+   "members": [
+    "LLY",
+    "UNH",
+    "JNJ"
+   ]
+  },
+  {
+   "id": "XBI",
+   "name": "바이오",
+   "etf": "SPDR S&P Biotech",
+   "members": [
+    "VRTX",
+    "REGN",
+    "GILD"
+   ]
+  },
+  {
+   "id": "XLI",
+   "name": "산업재",
+   "etf": "Industrial Select Sector SPDR",
+   "members": [
+    "GE",
+    "CAT",
+    "RTX"
+   ]
+  },
+  {
+   "id": "XLE",
+   "name": "에너지",
+   "etf": "Energy Select Sector SPDR",
+   "members": [
+    "XOM",
+    "CVX",
+    "COP"
+   ]
+  },
+  {
+   "id": "XLB",
+   "name": "소재",
+   "etf": "Materials Select Sector SPDR",
+   "members": [
+    "LIN",
+    "SHW",
+    "FCX"
+   ]
+  },
+  {
+   "id": "XLU",
+   "name": "유틸리티",
+   "etf": "Utilities Select Sector SPDR",
+   "members": [
+    "NEE",
+    "SO",
+    "DUK"
+   ]
+  },
+  {
+   "id": "XLRE",
+   "name": "부동산",
+   "etf": "Real Estate Select Sector SPDR",
+   "members": [
+    "PLD",
+    "AMT",
+    "EQIX"
+   ]
+  }
+ ]
+}
