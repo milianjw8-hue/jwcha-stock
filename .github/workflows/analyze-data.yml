@@ -16,6 +16,14 @@ on:
         description: "관심 목록에서 뺄 코드"
         required: false
         default: ""
+  # 임시(PR #1 점검용): workflow_dispatch는 기본 브랜치에 있는 워크플로만 돌릴 수 있어서,
+  # 이 브랜치에 이 파일이나 수집 스크립트를 올리면 한 번 돈다. 병합 전에 이 push 블록은 지운다.
+  push:
+    branches: [feature/analyze-screen]
+    paths:
+      - ".github/workflows/analyze-data.yml"
+      - "scripts/update_analyze_data.py"
+      - "scripts/update_analyze_flows.py"
 
 permissions:
   contents: write
@@ -55,6 +63,9 @@ jobs:
           python scripts/update_analyze_flows.py
 
       - name: 결과 커밋
+        # 돌린 브랜치로 되돌려 올린다 (정기 실행은 main, PR 점검은 그 브랜치)
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -65,7 +76,7 @@ jobs:
           fi
           git commit -m "chore: 분석 자료 갱신 ($(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST'))"
           for i in 1 2 3; do
-            git pull --rebase origin main && git push origin main && exit 0
+            git pull --rebase origin "$BRANCH" && git push origin "HEAD:$BRANCH" && exit 0
             sleep $((i * 5))
           done
           exit 1
