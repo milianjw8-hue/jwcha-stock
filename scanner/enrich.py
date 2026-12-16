@@ -103,4 +103,20 @@ def summarize(c: dict) -> str:
         bits.append("⚠천정")
     if m.get("retest_level"):
         bits.append("↩리테스트")
+    if m.get("triple_ok"):
+        bits.append("✅3박자")
+    if m.get("screen_state") == "ready":
+        bits.append("🎯삼중스크린 준비")
+    elif m.get("screen_state") == "wait":
+        bits.append("삼중스크린 대기")
+    if m.get("tide_ok") is False:
+        bits.append(f"⚠주봉 조류 {m.get('tide_count')}/3")
+    if m.get("ha_week_color") == "down":
+        bits.append("주봉HA 음봉")
+    if m.get("weak_breakout"):
+        bits.append("⚠거래량 부족 돌파")
+    if m.get("vol_quadrant") == "up_dec":
+        bits.append("상승·거래량↓")
+    if m.get("granville"):
+        bits.append("그랜빌 " + m["granville_label"].split(" · ")[0])
     return " · ".join(bits)

@@ -26,6 +26,8 @@ DISPARITY_LOOKBACK = 504   # 2년 — 이격도 백분위 기준
 
 # 거래량 검증 문턱. 이 아래면 어떤 신호도 신뢰하지 않는다(영상 19:12).
 VOL_CONFIRM = 1.5
+# 거래량 등급 (20일 평균 대비): 1.5배 관심 · 2배 주목 · 5배 결정적
+VOL_NOTABLE, VOL_DECISIVE = 2.0, 5.0
 
 
 def _f(x) -> float | None:
@@ -307,6 +309,27 @@ def compute(df: pd.DataFrame, market: str = "us", extra: dict | None = None) -> 
         and (m.get("upper_wick_ratio") or 0) >= 0.40
         and (m.get("atr14") and rng_today > float(a.iloc[-1]) * 1.5)
     )
+
+    # ── 그랜빌 국면 · 거래량 해석 (가점·경고용, 매매 신호 아님) ───
+    import granville
+    m.update(granville.compute(df))
+
+    # ── 하이킨아시 · 3박자 · 거래량 등급 (보조 필터, 매매 신호 아님) ─
+    import heikin
+    m.update(heikin.compute(df))
+    vr = m.get("vol_ratio_20")
+    m["vol_grade"] = (None if vr is None else "decisive" if vr >= VOL_DECISIVE
+                      else "notable" if vr >= VOL_NOTABLE else "interest" if vr >= VOL_CONFIRM else None)
+    # 3박자: 하이킨아시 양봉(아랫꼬리 없음) + 이평선 정배열 + 거래량 1.5배 이상
+    m["triple_ok"] = bool(m.get("ha_no_lower_wick") and m.get("ma_aligned_bull") and m.get("vol_confirmed"))
+    m["triple_count"] = int(bool(m.get("ha_no_lower_wick"))) + int(bool(m.get("ma_aligned_bull"))) + int(bool(m.get("vol_confirmed")))
+
+    # ── 주봉 제1스크린: 20주선 위 · 20주선 상승 · 주봉 MACD 히스토그램 상승 ─
+    import tide
+    m.update(tide.compute(df))
+    # 제2스크린: 일봉 조정 · 스토캐스틱 · 20일선 부근 → 단계 상태
+    import screen
+    m.update(screen.compute(df, m))
 
     # ── 패턴 ──────────────────────────────────────────────────────
     m.update(detect_patterns(df))

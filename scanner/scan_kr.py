@@ -30,6 +30,9 @@ from telegram_push import send_telegram
 from enrich import enrich, summarize
 import holdings as H
 from wedges import detect_wedge
+from granville import is_vol_lead
+import screen as SC
+from enrich import KR_COLS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_PATH = os.path.join(ROOT, "docs", "results.json")
@@ -41,6 +44,7 @@ MIN_PCT_OF_HIGH = 80      # 52주 고점 대비 80% 이상
 MIN_VOL_RATIO = 2.0       # 20일 평균 거래량 대비 2배 이상
 BREAKOUT_LOOKBACK = 60    # 직전 60거래일 고가 돌파 = 🔥
 MAX_CANDIDATES = 15
+HISTORY_DAYS = 760       # 일봉 조회 기간(달력일). 주봉 MACD 에 52주 이상이 필요해 약 2년을 받는다
 
 
 KRX_HELP = """
@@ -158,9 +162,11 @@ def scan(date: str) -> list[dict]:
     top = snap.sort_values("거래대금", ascending=False).head(TOP_BY_VALUE)
     print(f"거래대금 상위 {len(top)}종목 정밀 스캔…")
 
-    frm = (dt.datetime.strptime(date, "%Y%m%d") - dt.timedelta(days=400)).strftime("%Y%m%d")
+    frm = (dt.datetime.strptime(date, "%Y%m%d") - dt.timedelta(days=HISTORY_DAYS)).strftime("%Y%m%d")
     candidates = []
     wedges = []
+    vol_lead = []   # 횡보 중 거래량만 늘어난 종목 (돌파 준비 신호)
+    pullback = []   # 주봉 제1스크린 통과 + 일봉 조정 (삼중 스크린 대기·준비)
     frames: dict[str, "object"] = {}
     for ticker in top.index:
         try:
@@ -176,6 +182,14 @@ def scan(date: str) -> list[dict]:
             wedge.update({"ticker": str(ticker), "name": stock.get_market_ticker_name(ticker), "market": "kr"})
             wedges.append(wedge)
         close, high, vol = df["종가"], df["고가"], df["거래량"]
+        q = SC.quick(df, KR_COLS)
+        if q:
+            pullback.append({"ticker": str(ticker), "name": stock.get_market_ticker_name(ticker),
+                             "close": int(close.iloc[-1]), **q})
+        lead, lead_ratio = is_vol_lead(close, vol)
+        if lead:
+            vol_lead.append({"ticker": str(ticker), "name": stock.get_market_ticker_name(ticker),
+                             "close": int(close.iloc[-1]), "vol_ratio": round(lead_ratio, 2)})
         c = float(close.iloc[-1])
         hi52 = float(high.iloc[-252:].max())
         pct_of_high = c / hi52 * 100
@@ -202,7 +216,9 @@ def scan(date: str) -> list[dict]:
 
     candidates.sort(key=lambda r: (not r["breakout"], -r["vol_vs_20d"]))
     wedges.sort(key=lambda r: (r["phase"] == "이탈 확인", r["volume_dryup"], r["score"]), reverse=True)
-    return candidates[:MAX_CANDIDATES], frames, set(top.index), wedges[:30]
+    vol_lead.sort(key=lambda r: -r["vol_ratio"])
+    pullback.sort(key=lambda r: (r["state"] != "ready", r["stoch_k"]))
+    return candidates[:MAX_CANDIDATES], frames, set(top.index), wedges[:30], vol_lead[:10], pullback[:10]
 
 
 def main():
@@ -212,7 +228,7 @@ def main():
     fallback = getattr(stock, "source", "krx") == "yahoo"
     print(f"기준일: {date}")
     market_ok = market_filter(date)
-    cands, frames, top_today, wedge_candidates = scan(date)
+    cands, frames, top_today, wedge_candidates, vol_lead, pullback = scan(date)
 
     # 보유 종목은 스캔을 통과하지 못해도 앱이 현재가·패턴 경보를 띄울 수 있어야 한다.
     held, held_frames = H.fetch_kr(H.held_tickers("kr"), date,
@@ -242,6 +258,8 @@ def main():
         "source": "yahoo" if fallback else "krx",
         "candidates": cands,
         "holdings": held,
+        "vol_lead": vol_lead,
+        "pullback": pullback,
     }
 
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
@@ -274,6 +292,12 @@ def main():
         lines.append("\\n<b>쐐기 패턴 감시</b>")
         for w in wedge_candidates[:5]:
             lines.append(f"{w['pattern']} {w['name']} · {w['phase']} · 거래량x{w['volume_vs_20d']}")
+    if pullback:
+        lines.append("\n<b>눌림 감시 (삼중 스크린)</b>")
+        lines.append(" · ".join(f"{'🎯' if r['state'] == 'ready' else ''}{r['name']} K{r['stoch_k']}" for r in pullback[:6]))
+    if vol_lead:
+        lines.append("\n<b>횡보 중 거래량 증가</b>")
+        lines.append(" · ".join(f"{r['name']} x{r['vol_ratio']}" for r in vol_lead[:5]))
     warn = H.summarize(held)
     if warn:
         lines.append("\n<b>보유 종목 점검</b>")
