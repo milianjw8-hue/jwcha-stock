@@ -327,6 +327,9 @@ def compute(df: pd.DataFrame, market: str = "us", extra: dict | None = None) -> 
     # ── 주봉 제1스크린: 20주선 위 · 20주선 상승 · 주봉 MACD 히스토그램 상승 ─
     import tide
     m.update(tide.compute(df))
+    # 제2스크린: 일봉 조정 · 스토캐스틱 · 20일선 부근 → 단계 상태
+    import screen
+    m.update(screen.compute(df, m))
 
     # ── 패턴 ──────────────────────────────────────────────────────
     m.update(detect_patterns(df))

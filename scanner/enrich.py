@@ -105,6 +105,10 @@ def summarize(c: dict) -> str:
         bits.append("↩리테스트")
     if m.get("triple_ok"):
         bits.append("✅3박자")
+    if m.get("screen_state") == "ready":
+        bits.append("🎯삼중스크린 준비")
+    elif m.get("screen_state") == "wait":
+        bits.append("삼중스크린 대기")
     if m.get("tide_ok") is False:
         bits.append(f"⚠주봉 조류 {m.get('tide_count')}/3")
     if m.get("ha_week_color") == "down":

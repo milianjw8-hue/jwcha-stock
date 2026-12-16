@@ -5,7 +5,7 @@
 "use strict";
 
 // 화면 하단에 표시된다. sw.js 의 CACHE 와 함께 올린다.
-var APP_VER = "10";
+var APP_VER = "11";
 
 /* ══════════ 유틸 ══════════ */
 var $ = function (id) { return document.getElementById(id); };
@@ -198,6 +198,9 @@ function badges(m, compact) {
   if (m.ha_no_lower_wick) add("HA 강한 양봉 " + m.ha_strong_up_days + "일", "go");
   if (m.ha_doji) add("HA 전환 경계", "warn");
   if (m.ha_week_color === "down") add("주봉HA 음봉", "warn");
+  // 삼중 스크린 단계 — 준비가 되면 1시간봉에서 진입 시점을 직접 확인한다
+  if (m.screen_state === "ready") add("🎯삼중스크린 준비", "go");
+  else if (m.screen_state === "wait") add("삼중스크린 대기");
   // 주봉 제1스크린 — 큰 방향이 맞지 않으면 일봉 신호의 신뢰가 낮다
   if (m.tide_ok === true) add("주봉 조류 3/3", "go");
   else if (m.tide_ok === false) add("⚠주봉 조류 " + m.tide_count + "/3", "warn");
@@ -274,6 +277,11 @@ function renderTodo() {
     else if (m.retest_level) items.push({ t: "↩ " + nameOf(c) + " 리테스트 " + nf(m.retest_level, 2) + " — 지지 확인 시 진입", c: "" });
     if (m.tide_ok === false) items.push({ t: "⚠ " + nameOf(c) + " 주봉 조류 " + m.tide_count + "/3 — 단기 신호 신뢰 낮음", c: "warn" });
     if (m.weak_breakout) items.push({ t: "⚠ " + nameOf(c) + " 돌파 거래량이 직전 고점 때보다 적다 — 거짓 돌파 주의", c: "warn" });
+  });
+  ((s && s.pullback) || []).slice(0, 6).forEach(function (r) {
+    var nm = r.name || r.ticker;
+    if (r.state === "ready") items.push({ t: "🎯 " + nm + " 삼중 스크린 준비 — 1시간봉에서 진입 시점 확인 · 조정 저점 " + nf(r.pullback_low, 2), c: "go" });
+    else items.push({ t: "⏳ " + nm + " 눌림 대기 — %K " + r.stoch_k + " · %K의 %D 상향 돌파를 기다린다", c: "" });
   });
   ((s && s.vol_lead) || []).slice(0, 5).forEach(function (r) {
     items.push({ t: "👀 " + (r.name || r.ticker) + " 횡보 중 거래량 x" + r.vol_ratio + " — 돌파 방향 관찰", c: "" });
@@ -503,7 +511,10 @@ function renderChartMetrics(c) {
     ["이격도(20)", m.disparity20 == null ? "—" : m.disparity20 + " (" + (m.disparity20_pctile == null ? "—" : m.disparity20_pctile + "%ile") + ")"],
     ["하이킨아시(일봉)", haText(m)],
     ["하이킨아시(주봉)", m.ha_week_color ? (m.ha_week_color === "up" ? "양봉 " : "음봉 ") + m.ha_week_streak + "주 (이번 주 진행 중)" : "—"],
-    ["주봉 제1스크린", m.tide_count == null ? "— (주봉 자료 부족)" : m.tide_count + "/3 · 20주선 " + (m.w_above_ma20 ? "위" : "아래") + " · 20주선 " + (m.w_ma20_rising ? "상승" : "하락") + " · MACD-H " + (m.w_macd_hist_rising ? "상승" : "하락") + (m.w_macd_hist_pos ? "(0선 위)" : "(0선 아래)")],
+    ["주봉 제1스크린", m.tide_count == null ? "— (주봉 자료 부족)" : m.tide_count + "/3 · 20주선 " + (m.w_above_ma20 ? "위" : "아래") + " · 20주선 " + (m.w_ma20_rising ? "상승" : "하락") + " · MACD-H " + (m.w_macd_hist_rising ? "상승" : "하락") + (m.w_macd_hist_pos ? "(0선 위)" : "(0선 아래)") + ((m.w_macd_hist_rising || m.w_macd_hist_pos) ? " ✓" : " ✗")],
+    ["삼중 스크린 단계", m.screen_label || "— (주봉 자료 부족)"],
+    ["스토캐스틱(14-3-3)", m.stoch_k == null ? "—" : "%K " + m.stoch_k + " / %D " + m.stoch_d + (m.stoch_oversold ? " · 과매도" : "") + (m.stoch_cross_up ? " · 상향 교차" : "") + (m.stoch_bull_div ? " · 강세 다이버전스(참고)" : "")],
+    ["조정 깊이 / 조정 저점", m.pullback_pct == null ? "—" : "-" + m.pullback_pct + "% / " + nf(m.pullback_low, 2) + " (손절 참고선)"],
     ["3박자", m.triple_count == null ? "—" : m.triple_count + "/3" + (m.triple_ok ? " ✓" : "") + " (HA 양봉·정배열·거래량 1.5배)"],
     ["200일선 이격도", m.disparity200 == null ? "—" : m.disparity200 + " (" + (m.disparity200_pctile == null ? "—" : m.disparity200_pctile + "%ile") + ")"],
     ["그랜빌 국면", m.granville_label || "해당 없음"],

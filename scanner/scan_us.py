@@ -31,12 +31,14 @@ from enrich import enrich, summarize
 import holdings as H
 from wedges import detect_wedge
 from granville import is_vol_lead
+import screen as SC
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_PATH = os.path.join(ROOT, "docs", "results_us.json")
 WEDGES_OUT_PATH = os.path.join(ROOT, "docs", "wedges_us.json")
 FALLBACK_UNIVERSE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "universe_us.txt")
 
+US_COLS = {"Open": "open", "High": "high", "Low": "low", "Close": "close", "Volume": "volume"}
 MIN_DOLLAR_VOL = 20e6   # 20일 평균 거래대금 $20M 이상
 MIN_RS_PCTILE = 70      # RS 백분위 70 이상
 MIN_PCT_OF_HIGH = 75    # 52주 고점 대비 75% 이상
@@ -101,6 +103,7 @@ def scan(market_ok: bool) -> dict:
     rows = []
     wedges = []
     vol_lead = []   # 횡보 중 거래량만 늘어난 종목 (돌파 준비 신호)
+    pullback = []   # 주봉 제1스크린 통과 + 일봉 조정 (삼중 스크린 대기·준비)
     frames: dict[str, pd.DataFrame] = {}
     for t in universe:
         try:
@@ -117,6 +120,9 @@ def scan(market_ok: bool) -> dict:
         if lead:
             vol_lead.append({"ticker": t, "name": t, "close": round(float(df["Close"].iloc[-1]), 2),
                              "vol_ratio": round(lead_ratio, 2)})
+        q = SC.quick(df, US_COLS)
+        if q:
+            pullback.append({"ticker": t, "name": t, "close": round(float(df["Close"].iloc[-1]), 2), **q})
         if len(df) < 260:
             continue
         close, high, vol = df["Close"], df["High"], df["Volume"]
@@ -177,13 +183,15 @@ def scan(market_ok: bool) -> dict:
 
     vol_lead.sort(key=lambda r: -r["vol_ratio"])
     vol_lead = vol_lead[:10]
+    pullback.sort(key=lambda r: (r["state"] != "ready", r["stoch_k"]))
+    pullback = pullback[:10]
 
     df = pd.DataFrame(rows)
     if df.empty:
         held, held_frames = H.fetch_us(held_tickers, set(), held_have)
         enrich(held, held_frames, "us", market_ok)
         wedges.sort(key=lambda r: (r["phase"] == "이탈 확인", r["volume_dryup"], r["score"]), reverse=True)
-        return {"candidates": [], "holdings": held, "vol_lead": vol_lead,
+        return {"candidates": [], "holdings": held, "vol_lead": vol_lead, "pullback": pullback,
                 "wedges": wedges[:30], "wedge_universe_count": len(universe)}
     df["rs_pctile"] = df["wret"].rank(pct=True) * 100
     df = df[df["rs_pctile"] >= MIN_RS_PCTILE]
@@ -216,7 +224,7 @@ def scan(market_ok: bool) -> dict:
     # 지표 계산에 실패한 보유 종목은 차트 파일도 없다 — 앱에 빈 카드를 남기지 않는다
     wedges.sort(key=lambda r: (r["phase"] == "이탈 확인", r["volume_dryup"], r["score"]), reverse=True)
     return {"candidates": cands, "holdings": [c for c in held if "metrics" in c],
-            "vol_lead": vol_lead,
+            "vol_lead": vol_lead, "pullback": pullback,
             "wedges": wedges[:30], "wedge_universe_count": len(universe)}
 
 
@@ -254,6 +262,9 @@ def main():
         lines.append("\\n<b>쐐기 패턴 감시</b>")
         for w in wedge_candidates[:5]:
             lines.append(f"{w['pattern']} {w['ticker']} · {w['phase']} · 거래량x{w['volume_vs_20d']}")
+    if result.get("pullback"):
+        lines.append("\n<b>눌림 감시 (삼중 스크린)</b>")
+        lines.append(" · ".join(f"{'🎯' if r['state'] == 'ready' else ''}{r['ticker']} K{r['stoch_k']}" for r in result["pullback"][:6]))
     if result.get("vol_lead"):
         lines.append("\n<b>횡보 중 거래량 증가</b>")
         lines.append(" · ".join(f"{r['ticker']} x{r['vol_ratio']}" for r in result["vol_lead"][:5]))

@@ -10,14 +10,17 @@
 세 조건
   ① 주가가 20주 이동평균선 위에 있다
   ② 20주선이 상승 중이다           (4주 전 값보다 높다)
-  ③ 주봉 MACD 히스토그램이 상승 중이다  (직전 주보다 크다)
-  히스토그램이 0선 위인지는 w_macd_hist_pos 로 따로 싣는다.
+  ③ 주봉 MACD 히스토그램이 상승 중이거나 0선 위에 있다  (책의 표현 그대로)
+     상승 여부(w_macd_hist_rising)와 0선 위 여부(w_macd_hist_pos)는 따로도 싣는다.
+     기울기만 보면 일봉 조정이 몇 주 이어질 때 ③이 먼저 꺼져서,
+     제2스크린(조정 대기)과 함께 성립하기 어렵다.
 
 아래 임계값은 모두 **잠정값**이다. 백테스트로 확인한 값이 아니다.
 
 산출 지표
   w_ma20, w_ma20_slope_pct, w_above_ma20, w_ma20_rising
   w_macd_hist, w_macd_hist_rising, w_macd_hist_pos
+  w_hist_ok    조건 ③ 충족 여부
   tide_count   충족한 조건 수 (0~3). 판정할 수 없는 조건이 있으면 None
   tide_ok      세 조건 모두 충족
 """
@@ -32,7 +35,7 @@ MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
 MACD_MIN_WEEKS = 52
 
 KEYS = ("w_ma20", "w_ma20_slope_pct", "w_above_ma20", "w_ma20_rising",
-        "w_macd_hist", "w_macd_hist_rising", "w_macd_hist_pos", "tide_count", "tide_ok")
+        "w_macd_hist", "w_macd_hist_rising", "w_macd_hist_pos", "w_hist_ok", "tide_count", "tide_ok")
 
 
 def weekly_close(df: pd.DataFrame) -> pd.Series | None:
@@ -71,7 +74,9 @@ def compute(df: pd.DataFrame) -> dict:
         m["w_macd_hist_rising"] = bool(h.iloc[-1] > h.iloc[-2])
         m["w_macd_hist_pos"] = bool(h.iloc[-1] > 0)
 
-    conds = (m["w_above_ma20"], m["w_ma20_rising"], m["w_macd_hist_rising"])
+    hist_ok = None if m["w_macd_hist"] is None else bool(m["w_macd_hist_rising"] or m["w_macd_hist_pos"])
+    m["w_hist_ok"] = hist_ok
+    conds = (m["w_above_ma20"], m["w_ma20_rising"], hist_ok)
     if all(c is not None for c in conds):
         m["tide_count"] = sum(conds)
         m["tide_ok"] = bool(all(conds))
