@@ -5,7 +5,7 @@
 "use strict";
 
 // 화면 하단에 표시된다. sw.js 의 CACHE 와 함께 올린다.
-var APP_VER = "7";
+var APP_VER = "8";
 
 /* ══════════ 유틸 ══════════ */
 var $ = function (id) { return document.getElementById(id); };
@@ -160,6 +160,10 @@ function loadOhlc(mkt, t) {
 }
 
 /* ══════════ 지표 배지 ══════════ */
+var GRANVILLE_SHORT = { B1: "매수1 돌파", B2: "매수2 눌림", B3: "매수3 눌림", B4: "매수4 과매도(고위험)",
+                        S1: "매도1 과열", S2: "매도2 이탈", S3: "매도3 반등", S4: "매도4 반등" };
+var VOLQ = { up_inc: { t: "상승·거래량↑", c: "go" }, up_dec: { t: "상승·거래량↓", c: "warn" },
+             down_inc: { t: "하락·거래량↑", c: "bad" }, down_dec: { t: "하락·거래량↓", c: "" } };
 function badges(m, compact) {
   if (!m) return [];
   var out = [];
@@ -180,7 +184,12 @@ function badges(m, compact) {
   if (m.ma_aligned_bull) add("정배열", "go");
   if (m.ma_aligned_bear) add("역배열", "bad");
   if (m.disparity20_pctile != null && m.disparity20_pctile >= 90) add("이격 과열 " + m.disparity20_pctile + "%ile", "warn");
+  // 그랜빌 국면·거래량 해석 — 가점·경고용이며 매매 신호가 아니다
+  if (m.granville) add("그랜빌 " + GRANVILLE_SHORT[m.granville], m.granville.charAt(0) === "B" ? (m.granville === "B4" ? "warn" : "go") : "warn");
+  if (m.vol_quadrant && VOLQ[m.vol_quadrant]) add(VOLQ[m.vol_quadrant].t, VOLQ[m.vol_quadrant].c);
+  if (m.vol_lead) add("횡보·거래량↑ x" + m.vol_lead_ratio);
   // 경보는 거래량 검증과 무관하게 항상 진하게
+  if (m.weak_breakout) out.push({ t: "⚠거래량 부족 돌파", c: "bad" });
   if (m.distribution_alert) out.push({ t: "🔴분산 경보", c: "bad" });
   if (m.topping_alert) out.push({ t: "⚠천정 패턴", c: "bad" });
   if (m.evening_star) out.push({ t: "이브닝스타", c: "bad" });
@@ -245,6 +254,10 @@ function renderTodo() {
     if (r.verdict === "진입 가능") items.push({ t: "✓ " + nameOf(c) + " 룰 " + r.pct + "% — 진입 검토", c: "go" });
     else if (m.bb_squeeze && m.vol_confirmed) items.push({ t: "🔵 " + nameOf(c) + " 스퀴즈 — 방향 분출 대기", c: "" });
     else if (m.retest_level) items.push({ t: "↩ " + nameOf(c) + " 리테스트 " + nf(m.retest_level, 2) + " — 지지 확인 시 진입", c: "" });
+    if (m.weak_breakout) items.push({ t: "⚠ " + nameOf(c) + " 돌파 거래량이 직전 고점 때보다 적다 — 거짓 돌파 주의", c: "warn" });
+  });
+  ((s && s.vol_lead) || []).slice(0, 5).forEach(function (r) {
+    items.push({ t: "👀 " + (r.name || r.ticker) + " 횡보 중 거래량 x" + r.vol_ratio + " — 돌파 방향 관찰", c: "" });
   });
 
   box.innerHTML = "";
@@ -469,6 +482,9 @@ function renderChartMetrics(c) {
     ["이평선 배열", m.ma_aligned_bull ? "정배열" : m.ma_aligned_bear ? "역배열" : "혼조"],
     ["20일선 대비", pf(m.close_vs_ma20_pct)],
     ["이격도(20)", m.disparity20 == null ? "—" : m.disparity20 + " (" + (m.disparity20_pctile == null ? "—" : m.disparity20_pctile + "%ile") + ")"],
+    ["200일선 이격도", m.disparity200 == null ? "—" : m.disparity200 + " (" + (m.disparity200_pctile == null ? "—" : m.disparity200_pctile + "%ile") + ")"],
+    ["그랜빌 국면", m.granville_label || "해당 없음"],
+    ["가격·거래량", m.vol_quadrant && VOLQ[m.vol_quadrant] ? VOLQ[m.vol_quadrant].t : "뚜렷하지 않음"],
     ["거래량 / 20일평균", m.vol_ratio_20 == null ? "—" : "x" + m.vol_ratio_20 + (m.vol_confirmed ? " ✓" : " (미검증)")],
     ["52주 고점 대비", m.pct_of_52wk_high == null ? "—" : m.pct_of_52wk_high + "%"],
     ["볼린저 %B", m.bb_pctb == null ? "—" : m.bb_pctb + (m.band_state === "walk" ? " · 밴드워킹(보유)" : m.band_state === "warn" ? " · 상단 경계" : "")],
@@ -528,6 +544,9 @@ function evalPosition(p) {
   if (m) {
     if (m.topping_alert) alerts.push("천정 패턴 발생 — 분할 청산 검토");
     if (m.distribution_alert) alerts.push("고점 대량거래 분산 경보");
+    if (m.granville === "S1") alerts.push("200일선 이격 과열 — 분할 매도 검토");
+    if (m.granville === "S2") alerts.push("꺾이는 200일선 이탈 — 추세 종료 경계");
+    if (m.vol_quadrant === "up_dec") alerts.push("상승 중 거래량 감소 — 추격 매수 자제");
     if (m.three_black_crows) alerts.push("흑삼병 — 하락 추세 전환 경계");
     if (mode === "ma20" && m.close != null && m.ma20 != null && m.close < m.ma20)
       alerts.push("20일선 종가 이탈 — 추적 규칙상 정리");

@@ -103,4 +103,10 @@ def summarize(c: dict) -> str:
         bits.append("⚠천정")
     if m.get("retest_level"):
         bits.append("↩리테스트")
+    if m.get("weak_breakout"):
+        bits.append("⚠거래량 부족 돌파")
+    if m.get("vol_quadrant") == "up_dec":
+        bits.append("상승·거래량↓")
+    if m.get("granville"):
+        bits.append("그랜빌 " + m["granville_label"].split(" · ")[0])
     return " · ".join(bits)

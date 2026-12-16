@@ -30,6 +30,7 @@ from telegram_push import send_telegram
 from enrich import enrich, summarize
 import holdings as H
 from wedges import detect_wedge
+from granville import is_vol_lead
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_PATH = os.path.join(ROOT, "docs", "results_us.json")
@@ -99,6 +100,7 @@ def scan(market_ok: bool) -> dict:
 
     rows = []
     wedges = []
+    vol_lead = []   # 횡보 중 거래량만 늘어난 종목 (돌파 준비 신호)
     frames: dict[str, pd.DataFrame] = {}
     for t in universe:
         try:
@@ -111,6 +113,10 @@ def scan(market_ok: bool) -> dict:
         if wedge:
             wedge.update({"ticker": t, "name": t, "market": "us"})
             wedges.append(wedge)
+        lead, lead_ratio = is_vol_lead(df["Close"], df["Volume"])
+        if lead:
+            vol_lead.append({"ticker": t, "name": t, "close": round(float(df["Close"].iloc[-1]), 2),
+                             "vol_ratio": round(lead_ratio, 2)})
         if len(df) < 260:
             continue
         close, high, vol = df["Close"], df["High"], df["Volume"]
@@ -169,12 +175,16 @@ def scan(market_ok: bool) -> dict:
         if not d.empty:
             held_have[t] = d
 
+    vol_lead.sort(key=lambda r: -r["vol_ratio"])
+    vol_lead = vol_lead[:10]
+
     df = pd.DataFrame(rows)
     if df.empty:
         held, held_frames = H.fetch_us(held_tickers, set(), held_have)
         enrich(held, held_frames, "us", market_ok)
         wedges.sort(key=lambda r: (r["phase"] == "이탈 확인", r["volume_dryup"], r["score"]), reverse=True)
-        return {"candidates": [], "holdings": held, "wedges": wedges[:30], "wedge_universe_count": len(universe)}
+        return {"candidates": [], "holdings": held, "vol_lead": vol_lead,
+                "wedges": wedges[:30], "wedge_universe_count": len(universe)}
     df["rs_pctile"] = df["wret"].rank(pct=True) * 100
     df = df[df["rs_pctile"] >= MIN_RS_PCTILE]
     order = {"breakout": 0, "pivot_near": 1, "base": 2, "extended": 3}
@@ -206,6 +216,7 @@ def scan(market_ok: bool) -> dict:
     # 지표 계산에 실패한 보유 종목은 차트 파일도 없다 — 앱에 빈 카드를 남기지 않는다
     wedges.sort(key=lambda r: (r["phase"] == "이탈 확인", r["volume_dryup"], r["score"]), reverse=True)
     return {"candidates": cands, "holdings": [c for c in held if "metrics" in c],
+            "vol_lead": vol_lead,
             "wedges": wedges[:30], "wedge_universe_count": len(universe)}
 
 
@@ -243,6 +254,9 @@ def main():
         lines.append("\\n<b>쐐기 패턴 감시</b>")
         for w in wedge_candidates[:5]:
             lines.append(f"{w['pattern']} {w['ticker']} · {w['phase']} · 거래량x{w['volume_vs_20d']}")
+    if result.get("vol_lead"):
+        lines.append("\n<b>횡보 중 거래량 증가</b>")
+        lines.append(" · ".join(f"{r['ticker']} x{r['vol_ratio']}" for r in result["vol_lead"][:5]))
     warn = H.summarize(result.get("holdings") or [])
     if warn:
         lines.append("\n<b>보유 종목 점검</b>")

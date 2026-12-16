@@ -30,6 +30,7 @@ from telegram_push import send_telegram
 from enrich import enrich, summarize
 import holdings as H
 from wedges import detect_wedge
+from granville import is_vol_lead
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_PATH = os.path.join(ROOT, "docs", "results.json")
@@ -161,6 +162,7 @@ def scan(date: str) -> list[dict]:
     frm = (dt.datetime.strptime(date, "%Y%m%d") - dt.timedelta(days=400)).strftime("%Y%m%d")
     candidates = []
     wedges = []
+    vol_lead = []   # 횡보 중 거래량만 늘어난 종목 (돌파 준비 신호)
     frames: dict[str, "object"] = {}
     for ticker in top.index:
         try:
@@ -176,6 +178,10 @@ def scan(date: str) -> list[dict]:
             wedge.update({"ticker": str(ticker), "name": stock.get_market_ticker_name(ticker), "market": "kr"})
             wedges.append(wedge)
         close, high, vol = df["종가"], df["고가"], df["거래량"]
+        lead, lead_ratio = is_vol_lead(close, vol)
+        if lead:
+            vol_lead.append({"ticker": str(ticker), "name": stock.get_market_ticker_name(ticker),
+                             "close": int(close.iloc[-1]), "vol_ratio": round(lead_ratio, 2)})
         c = float(close.iloc[-1])
         hi52 = float(high.iloc[-252:].max())
         pct_of_high = c / hi52 * 100
@@ -202,7 +208,8 @@ def scan(date: str) -> list[dict]:
 
     candidates.sort(key=lambda r: (not r["breakout"], -r["vol_vs_20d"]))
     wedges.sort(key=lambda r: (r["phase"] == "이탈 확인", r["volume_dryup"], r["score"]), reverse=True)
-    return candidates[:MAX_CANDIDATES], frames, set(top.index), wedges[:30]
+    vol_lead.sort(key=lambda r: -r["vol_ratio"])
+    return candidates[:MAX_CANDIDATES], frames, set(top.index), wedges[:30], vol_lead[:10]
 
 
 def main():
@@ -212,7 +219,7 @@ def main():
     fallback = getattr(stock, "source", "krx") == "yahoo"
     print(f"기준일: {date}")
     market_ok = market_filter(date)
-    cands, frames, top_today, wedge_candidates = scan(date)
+    cands, frames, top_today, wedge_candidates, vol_lead = scan(date)
 
     # 보유 종목은 스캔을 통과하지 못해도 앱이 현재가·패턴 경보를 띄울 수 있어야 한다.
     held, held_frames = H.fetch_kr(H.held_tickers("kr"), date,
@@ -242,6 +249,7 @@ def main():
         "source": "yahoo" if fallback else "krx",
         "candidates": cands,
         "holdings": held,
+        "vol_lead": vol_lead,
     }
 
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
@@ -274,6 +282,9 @@ def main():
         lines.append("\\n<b>쐐기 패턴 감시</b>")
         for w in wedge_candidates[:5]:
             lines.append(f"{w['pattern']} {w['name']} · {w['phase']} · 거래량x{w['volume_vs_20d']}")
+    if vol_lead:
+        lines.append("\n<b>횡보 중 거래량 증가</b>")
+        lines.append(" · ".join(f"{r['name']} x{r['vol_ratio']}" for r in vol_lead[:5]))
     warn = H.summarize(held)
     if warn:
         lines.append("\n<b>보유 종목 점검</b>")

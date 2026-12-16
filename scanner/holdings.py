@@ -131,6 +131,12 @@ def summarize(entries: list[dict]) -> list[str]:
             warn.append("역배열")
         if m.get("close") is not None and m.get("ma20") is not None and m["close"] < m["ma20"]:
             warn.append("20일선 이탈")
+        if m.get("granville") == "S1":
+            warn.append("200일선 이격 과열(분할 매도 검토)")
+        if m.get("granville") == "S2":
+            warn.append("200일선 이탈")
+        if m.get("vol_quadrant") == "up_dec":
+            warn.append("상승·거래량 감소")
         if warn:
             lines.append(f"⚠️ {c.get('name', c['ticker'])} — {' · '.join(warn)}")
     return lines

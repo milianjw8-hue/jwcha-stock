@@ -308,6 +308,10 @@ def compute(df: pd.DataFrame, market: str = "us", extra: dict | None = None) -> 
         and (m.get("atr14") and rng_today > float(a.iloc[-1]) * 1.5)
     )
 
+    # ── 그랜빌 국면 · 거래량 해석 (가점·경고용, 매매 신호 아님) ───
+    import granville
+    m.update(granville.compute(df))
+
     # ── 패턴 ──────────────────────────────────────────────────────
     m.update(detect_patterns(df))
     return m
