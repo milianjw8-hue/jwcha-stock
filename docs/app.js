@@ -5,7 +5,7 @@
 "use strict";
 
 // 화면 하단에 표시된다. sw.js 의 CACHE 와 함께 올린다.
-var APP_VER = "8";
+var APP_VER = "9";
 
 /* ══════════ 유틸 ══════════ */
 var $ = function (id) { return document.getElementById(id); };
@@ -162,6 +162,15 @@ function loadOhlc(mkt, t) {
 /* ══════════ 지표 배지 ══════════ */
 var GRANVILLE_SHORT = { B1: "매수1 돌파", B2: "매수2 눌림", B3: "매수3 눌림", B4: "매수4 과매도(고위험)",
                         S1: "매도1 과열", S2: "매도2 이탈", S3: "매도3 반등", S4: "매도4 반등" };
+var VOLG = { interest: "관심", notable: "주목", decisive: "결정적" };
+function haText(m) {
+  if (!m.ha_color) return "—";
+  var t = (m.ha_color === "up" ? "양봉 " : "음봉 ") + m.ha_streak + "일";
+  if (m.ha_no_lower_wick) t += " · 아랫꼬리 없음 " + m.ha_strong_up_days + "일";
+  if (m.ha_strong_down) t += " · 윗꼬리 없음";
+  if (m.ha_doji) t += " · 전환 경계";
+  return t;
+}
 var VOLQ = { up_inc: { t: "상승·거래량↑", c: "go" }, up_dec: { t: "상승·거래량↓", c: "warn" },
              down_inc: { t: "하락·거래량↑", c: "bad" }, down_dec: { t: "하락·거래량↓", c: "" } };
 function badges(m, compact) {
@@ -169,7 +178,7 @@ function badges(m, compact) {
   var out = [];
   var volOk = m.vol_confirmed !== false;
   function add(txt, cls) { out.push({ t: txt, c: (cls || "") + (volOk ? "" : " mute") }); }
-  if (m.vol_ratio_20 != null) add("거래량 x" + m.vol_ratio_20, m.vol_ratio_20 >= 2 ? "go" : m.vol_ratio_20 >= 1.5 ? "" : "mute");
+  if (m.vol_ratio_20 != null) add("거래량 x" + m.vol_ratio_20 + (VOLG[m.vol_grade] ? " " + VOLG[m.vol_grade] : ""), m.vol_ratio_20 >= 2 ? "go" : m.vol_ratio_20 >= 1.5 ? "" : "mute");
   if (m.pct_of_52wk_high != null) out.push({ t: "고점 " + m.pct_of_52wk_high + "%", c: m.pct_of_52wk_high >= 95 ? "go" : "" });
   if (m.breakout_60) add("🔥60일 돌파", "go");
   if (m.bb_squeeze) add("🔵스퀴즈");
@@ -184,12 +193,18 @@ function badges(m, compact) {
   if (m.ma_aligned_bull) add("정배열", "go");
   if (m.ma_aligned_bear) add("역배열", "bad");
   if (m.disparity20_pctile != null && m.disparity20_pctile >= 90) add("이격 과열 " + m.disparity20_pctile + "%ile", "warn");
+  // 하이킨아시 — 방향 확인용 보조 필터 (표시 가격은 실제 가격이 아니다)
+  if (m.triple_ok) add("✅3박자", "go");
+  if (m.ha_no_lower_wick) add("HA 강한 양봉 " + m.ha_strong_up_days + "일", "go");
+  if (m.ha_doji) add("HA 전환 경계", "warn");
+  if (m.ha_week_color === "down") add("주봉HA 음봉", "warn");
   // 그랜빌 국면·거래량 해석 — 가점·경고용이며 매매 신호가 아니다
   if (m.granville) add("그랜빌 " + GRANVILLE_SHORT[m.granville], m.granville.charAt(0) === "B" ? (m.granville === "B4" ? "warn" : "go") : "warn");
   if (m.vol_quadrant && VOLQ[m.vol_quadrant]) add(VOLQ[m.vol_quadrant].t, VOLQ[m.vol_quadrant].c);
   if (m.vol_lead) add("횡보·거래량↑ x" + m.vol_lead_ratio);
   // 경보는 거래량 검증과 무관하게 항상 진하게
   if (m.weak_breakout) out.push({ t: "⚠거래량 부족 돌파", c: "bad" });
+  if (m.ha_strong_down) out.push({ t: "HA 강한 음봉", c: "bad" });
   if (m.distribution_alert) out.push({ t: "🔴분산 경보", c: "bad" });
   if (m.topping_alert) out.push({ t: "⚠천정 패턴", c: "bad" });
   if (m.evening_star) out.push({ t: "이브닝스타", c: "bad" });
@@ -482,6 +497,9 @@ function renderChartMetrics(c) {
     ["이평선 배열", m.ma_aligned_bull ? "정배열" : m.ma_aligned_bear ? "역배열" : "혼조"],
     ["20일선 대비", pf(m.close_vs_ma20_pct)],
     ["이격도(20)", m.disparity20 == null ? "—" : m.disparity20 + " (" + (m.disparity20_pctile == null ? "—" : m.disparity20_pctile + "%ile") + ")"],
+    ["하이킨아시(일봉)", haText(m)],
+    ["하이킨아시(주봉)", m.ha_week_color ? (m.ha_week_color === "up" ? "양봉 " : "음봉 ") + m.ha_week_streak + "주 (이번 주 진행 중)" : "—"],
+    ["3박자", m.triple_count == null ? "—" : m.triple_count + "/3" + (m.triple_ok ? " ✓" : "") + " (HA 양봉·정배열·거래량 1.5배)"],
     ["200일선 이격도", m.disparity200 == null ? "—" : m.disparity200 + " (" + (m.disparity200_pctile == null ? "—" : m.disparity200_pctile + "%ile") + ")"],
     ["그랜빌 국면", m.granville_label || "해당 없음"],
     ["가격·거래량", m.vol_quadrant && VOLQ[m.vol_quadrant] ? VOLQ[m.vol_quadrant].t : "뚜렷하지 않음"],
@@ -544,6 +562,8 @@ function evalPosition(p) {
   if (m) {
     if (m.topping_alert) alerts.push("천정 패턴 발생 — 분할 청산 검토");
     if (m.distribution_alert) alerts.push("고점 대량거래 분산 경보");
+    if (m.ha_strong_down) alerts.push("하이킨아시 윗꼬리 없는 음봉 — 추세 이탈 경계");
+    else if (m.ha_doji && m.ha_color === "up") alerts.push("하이킨아시 몸통 축소 — 전환 경계");
     if (m.granville === "S1") alerts.push("200일선 이격 과열 — 분할 매도 검토");
     if (m.granville === "S2") alerts.push("꺾이는 200일선 이탈 — 추세 종료 경계");
     if (m.vol_quadrant === "up_dec") alerts.push("상승 중 거래량 감소 — 추격 매수 자제");

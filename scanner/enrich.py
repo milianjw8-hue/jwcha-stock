@@ -103,6 +103,10 @@ def summarize(c: dict) -> str:
         bits.append("⚠천정")
     if m.get("retest_level"):
         bits.append("↩리테스트")
+    if m.get("triple_ok"):
+        bits.append("✅3박자")
+    if m.get("ha_week_color") == "down":
+        bits.append("주봉HA 음봉")
     if m.get("weak_breakout"):
         bits.append("⚠거래량 부족 돌파")
     if m.get("vol_quadrant") == "up_dec":

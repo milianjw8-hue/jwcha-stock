@@ -131,6 +131,10 @@ def summarize(entries: list[dict]) -> list[str]:
             warn.append("역배열")
         if m.get("close") is not None and m.get("ma20") is not None and m["close"] < m["ma20"]:
             warn.append("20일선 이탈")
+        if m.get("ha_strong_down"):
+            warn.append("하이킨아시 윗꼬리 없는 음봉")
+        elif m.get("ha_doji") and m.get("ha_color") == "up":
+            warn.append("하이킨아시 전환 경계")
         if m.get("granville") == "S1":
             warn.append("200일선 이격 과열(분할 매도 검토)")
         if m.get("granville") == "S2":
