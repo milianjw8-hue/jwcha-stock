@@ -42,23 +42,22 @@ MAX_CANDIDATES = 15
 
 
 KRX_HELP = """
-❌ KRX 계정 정보가 없습니다 (KRX_ID / KRX_PW).
+⚠️ KRX 계정 정보가 없습니다 (KRX_ID / KRX_PW). 로그인 없이 진행합니다.
 
-   pykrx 는 data.krx.co.kr 로그인을 요구합니다. 계정 없이는 빈 데이터가 돌아와
-   엉뚱한 곳에서 오류가 납니다.
+   KRX Data Marketplace 는 2026-12-25 부터 통계 화면을 로그인 없이 열어 준다.
+   그 전에는 로그인이 필요하므로, 데이터가 비어 오면 계정을 확인한다.
 
-   GitHub Actions:  저장소 Settings → Secrets and variables → Actions →
-                    New repository secret 으로 KRX_ID, KRX_PW 등록
+   GitHub Actions:  저장소 Settings → Secrets and variables → Actions 의 KRX_ID, KRX_PW
    로컬 실행:        export KRX_ID=아이디  export KRX_PW=비밀번호
                     (Windows PowerShell: $env:KRX_ID="아이디")
+   로그인이 실패하면 Actions 기록에 "KRX 비밀번호 변경이 필요합니다" 같은 이유가 찍힌다.
 """
-
-
 def require_krx_credentials() -> None:
-    """국장 데이터 조회 전에 자격증명을 확인하고, 없으면 원인을 알리고 멈춘다."""
+    """국장 데이터 조회 전에 자격증명을 확인하고, 없으면 경고만 남긴다 (멈추지 않는다)."""
+    # 2026-12-25 KRX 회원제 변경으로 통계 조회에 로그인이 필요 없어지므로
+    # 계정이 없어도 멈추지 않고 경고만 남긴다.
     if not (os.environ.get("KRX_ID") and os.environ.get("KRX_PW")):
         print(KRX_HELP)
-        sys.exit(1)
 
 def latest_trading_day() -> str:
     return stock.get_nearest_business_day_in_a_week()

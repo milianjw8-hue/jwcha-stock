@@ -54,6 +54,33 @@ def get_chart(ticker: str) -> dict:
     raise RuntimeError("Could not fetch " + ticker + ": " + "; ".join(errors))
 
 
+def drop_unfinished_session(series: dict[dt.date, float]) -> dict[dt.date, float]:
+    """미국장이 아직 끝나지 않은 날의 장중 값은 종가가 아니므로 뺀다 (16:30 ET 이전)."""
+    now_et = dt.datetime.now(ZoneInfo("America/New_York"))
+    if now_et.time() < dt.time(16, 30):
+        series = {d: v for d, v in series.items() if d < now_et.date()}
+    return series
+
+
+def merge_previous(nasdaq: dict[dt.date, float], nyse: dict[dt.date, float]) -> None:
+    """Yahoo 가 최근 종가를 일시적으로 빠뜨려도, 이전에 받아 둔 확정 종가로 메운다.
+    그래서 최신 날짜가 뒤로 밀리지 않는다."""
+    try:
+        old = json.loads(OUTPUTS[-1].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    try:
+        fetched_et = dt.datetime.fromisoformat(old["fetchedAt"]).astimezone(ZoneInfo("America/New_York"))
+    except (KeyError, ValueError):
+        return
+    for row in old.get("daily", []):
+        day = dt.date.fromisoformat(row["date"])
+        if (fetched_et.date(), fetched_et.time()) < (day, dt.time(16, 30)):
+            continue  # 그날 장 마감 전에 받은 값(장중 값)은 쓰지 않는다
+        nasdaq.setdefault(day, float(row["nasdaq"]))
+        nyse.setdefault(day, float(row["nyse"]))
+
+
 def iso_week(day: dt.date) -> tuple[int, int]:
     iso = day.isocalendar()
     return iso.year, iso.week
@@ -67,8 +94,9 @@ def weekly_map(series: dict[dt.date, float]) -> dict[tuple[int, int], tuple[dt.d
 
 
 def main() -> None:
-    nasdaq_daily = get_chart(TICKERS["nasdaq"])
-    nyse_daily = get_chart(TICKERS["nyse"])
+    nasdaq_daily = drop_unfinished_session(get_chart(TICKERS["nasdaq"]))
+    nyse_daily = drop_unfinished_session(get_chart(TICKERS["nyse"]))
+    merge_previous(nasdaq_daily, nyse_daily)
     shared_days = sorted(set(nasdaq_daily) & set(nyse_daily))
     if len(shared_days) < 500:
         raise RuntimeError(f"Expected at least 500 aligned daily closes, received {len(shared_days)}")
