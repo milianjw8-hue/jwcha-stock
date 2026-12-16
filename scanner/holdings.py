@@ -52,12 +52,14 @@ def held_tickers(market: str) -> list[str]:
     return out
 
 
-def fetch_kr(tickers: list[str], date: str, skip: set[str]) -> tuple[list[dict], dict]:
+def fetch_kr(tickers: list[str], date: str, skip: set[str], stock=None) -> tuple[list[dict], dict]:
     """국장 보유 종목의 일봉을 받아 후보와 같은 모양의 dict 를 만든다.
 
     skip: 이미 스캔 후보에 들어 있는 티커 — 중복 계산·중복 표시를 막는다.
+    stock: 시세 소스. 생략하면 pykrx (스캐너가 Yahoo 예비 경로로 바뀌면 그 어댑터를 넘긴다).
     """
-    from pykrx import stock
+    if stock is None:
+        from pykrx import stock
 
     entries, frames = [], {}
     frm = (dt.datetime.strptime(date, "%Y%m%d") - dt.timedelta(days=400)).strftime("%Y%m%d")
