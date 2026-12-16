@@ -196,7 +196,8 @@ function renderToday() {
   var s = S.scan[S.market];
   // 버전을 띄워두면 "폰에 새 버전이 왔는지" 를 눈으로 확인할 수 있다
   $("asof").textContent =
-    (s ? (S.market === "us" ? "미장" : "국장") + " · " + s.asof : "스캔 결과 없음 (Actions 첫 실행 전)") +
+    (s ? (S.market === "us" ? "미장" : "국장") + " · " + s.asof +
+      (s.source === "yahoo" ? " · ⚠️Yahoo 예비 데이터(수급 점수 없음)" : "") : "스캔 결과 없음 (Actions 첫 실행 전)") +
     "  ·  v" + APP_VER;
 
   var lt = $("market-light");

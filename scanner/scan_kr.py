@@ -21,7 +21,9 @@ import time
 import datetime as dt
 from zoneinfo import ZoneInfo
 
-from pykrx import stock
+from pykrx import stock as krx_stock
+
+stock = krx_stock   # KRX 가 안 되면 choose_source() 가 Yahoo 어댑터로 바꿔 끼운다
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from telegram_push import send_telegram
@@ -42,23 +44,46 @@ MAX_CANDIDATES = 15
 
 
 KRX_HELP = """
-❌ KRX 계정 정보가 없습니다 (KRX_ID / KRX_PW).
+⚠️ KRX 계정 정보가 없습니다 (KRX_ID / KRX_PW). 로그인 없이 진행합니다.
 
-   pykrx 는 data.krx.co.kr 로그인을 요구합니다. 계정 없이는 빈 데이터가 돌아와
-   엉뚱한 곳에서 오류가 납니다.
+   KRX Data Marketplace 는 2026-12-25 부터 통계 화면을 로그인 없이 열어 준다.
+   그 전에는 로그인이 필요하므로, 데이터가 비어 오면 계정을 확인한다.
 
-   GitHub Actions:  저장소 Settings → Secrets and variables → Actions →
-                    New repository secret 으로 KRX_ID, KRX_PW 등록
+   GitHub Actions:  저장소 Settings → Secrets and variables → Actions 의 KRX_ID, KRX_PW
    로컬 실행:        export KRX_ID=아이디  export KRX_PW=비밀번호
                     (Windows PowerShell: $env:KRX_ID="아이디")
+   로그인이 실패하면 Actions 기록에 "KRX 비밀번호 변경이 필요합니다" 같은 이유가 찍힌다.
 """
-
-
 def require_krx_credentials() -> None:
-    """국장 데이터 조회 전에 자격증명을 확인하고, 없으면 원인을 알리고 멈춘다."""
+    """국장 데이터 조회 전에 자격증명을 확인하고, 없으면 경고만 남긴다 (멈추지 않는다)."""
+    # 2026-12-25 KRX 회원제 변경으로 통계 조회에 로그인이 필요 없어지므로
+    # 계정이 없어도 멈추지 않고 경고만 남긴다.
     if not (os.environ.get("KRX_ID") and os.environ.get("KRX_PW")):
         print(KRX_HELP)
-        sys.exit(1)
+
+def choose_source() -> str:
+    """KRX 로 오늘 전 종목 시세가 오는지 확인하고, 안 되면 Yahoo 예비 경로로 바꾼다.
+
+    돌려주는 값은 기준일(YYYYMMDD). 바꿨는지는 stock.source 로 알 수 있다.
+    """
+    global stock
+    try:
+        date = krx_stock.get_nearest_business_day_in_a_week()
+        snap = krx_stock.get_market_ohlcv(date, market="ALL")
+        if snap is None or snap.empty or "거래대금" not in snap.columns:
+            raise RuntimeError("전 종목 시세가 비어 있다")
+        try:  # 다음에 KRX 가 막혀도 Yahoo 경로가 같은 종목 목록·한글 이름을 쓰도록 저장
+            import kr_yahoo
+            kr_yahoo.save_universe_from_krx(krx_stock, date)
+        except Exception as e:
+            print(f"종목 목록 캐시 저장 실패 (스캔은 계속): {e}")
+        return date
+    except Exception as e:
+        print(f"⚠️ KRX 데이터 조회 실패 → Yahoo 예비 경로로 전환: {e}")
+    from kr_yahoo import YahooKrStock
+    stock = YahooKrStock()
+    return stock.get_nearest_business_day_in_a_week()
+
 
 def latest_trading_day() -> str:
     return stock.get_nearest_business_day_in_a_week()
@@ -183,14 +208,15 @@ def scan(date: str) -> list[dict]:
 def main():
     require_krx_credentials()
     now_kst = dt.datetime.now(ZoneInfo("Asia/Seoul"))
-    date = latest_trading_day()
+    date = choose_source()
+    fallback = getattr(stock, "source", "krx") == "yahoo"
     print(f"기준일: {date}")
     market_ok = market_filter(date)
     cands, frames, top_today, wedge_candidates = scan(date)
 
     # 보유 종목은 스캔을 통과하지 못해도 앱이 현재가·패턴 경보를 띄울 수 있어야 한다.
     held, held_frames = H.fetch_kr(H.held_tickers("kr"), date,
-                                   skip={c["ticker"] for c in cands})
+                                   skip={c["ticker"] for c in cands}, stock=stock)
     frames.update(held_frames)
     print(f"보유 종목 {len(held)}개 추가 계산")
 
@@ -212,6 +238,8 @@ def main():
     result = {
         "asof": now_kst.strftime("%Y-%m-%d %H:%M KST"),
         "market_ok": market_ok,
+        # krx: 정상 / yahoo: 예비 경로 — 거래대금은 근사치, 수급 지표 없음
+        "source": "yahoo" if fallback else "krx",
         "candidates": cands,
         "holdings": held,
     }
@@ -222,7 +250,8 @@ def main():
     wedge_result = {
         "asof": result["asof"], "market_ok": market_ok,
         "universe_count": len(top_today),
-        "scope": "KRX 거래대금 상위 150종목 · 2,000원 이상 · 120거래일 이상",
+        "scope": ("Yahoo 예비 데이터 · 거래대금(근사) 상위 150종목 · 2,000원 이상 · 120거래일 이상"
+                  if fallback else "KRX 거래대금 상위 150종목 · 2,000원 이상 · 120거래일 이상"),
         "candidates": wedge_candidates,
     }
     with open(WEDGES_OUT_PATH, "w", encoding="utf-8") as f:
@@ -231,6 +260,8 @@ def main():
 
     lines = [f"📊 <b>국장 스캔</b> {result['asof']}",
              f"시장필터: {'✅ 통과' if result['market_ok'] else '⚠️ 미통과 — 현금 우선'}"]
+    if fallback:
+        lines.append("⚠️ KRX 조회 실패 — Yahoo 예비 데이터로 스캔함 (거래대금 근사치, 수급 점수 없음)")
     for c in result["candidates"][:10]:
         lines.append(f"{'🔥돌파' if c['breakout'] else '대기'} {c['name']} "
                      f"거래량x{c['vol_vs_20d']} · 고점대비 {c['pct_of_52wk_high']}% · 대금 {c['value_krw_bn']}십억")
