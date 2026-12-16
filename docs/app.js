@@ -5,7 +5,7 @@
 "use strict";
 
 // 화면 하단에 표시된다. sw.js 의 CACHE 와 함께 올린다.
-var APP_VER = "9";
+var APP_VER = "10";
 
 /* ══════════ 유틸 ══════════ */
 var $ = function (id) { return document.getElementById(id); };
@@ -198,6 +198,9 @@ function badges(m, compact) {
   if (m.ha_no_lower_wick) add("HA 강한 양봉 " + m.ha_strong_up_days + "일", "go");
   if (m.ha_doji) add("HA 전환 경계", "warn");
   if (m.ha_week_color === "down") add("주봉HA 음봉", "warn");
+  // 주봉 제1스크린 — 큰 방향이 맞지 않으면 일봉 신호의 신뢰가 낮다
+  if (m.tide_ok === true) add("주봉 조류 3/3", "go");
+  else if (m.tide_ok === false) add("⚠주봉 조류 " + m.tide_count + "/3", "warn");
   // 그랜빌 국면·거래량 해석 — 가점·경고용이며 매매 신호가 아니다
   if (m.granville) add("그랜빌 " + GRANVILLE_SHORT[m.granville], m.granville.charAt(0) === "B" ? (m.granville === "B4" ? "warn" : "go") : "warn");
   if (m.vol_quadrant && VOLQ[m.vol_quadrant]) add(VOLQ[m.vol_quadrant].t, VOLQ[m.vol_quadrant].c);
@@ -269,6 +272,7 @@ function renderTodo() {
     if (r.verdict === "진입 가능") items.push({ t: "✓ " + nameOf(c) + " 룰 " + r.pct + "% — 진입 검토", c: "go" });
     else if (m.bb_squeeze && m.vol_confirmed) items.push({ t: "🔵 " + nameOf(c) + " 스퀴즈 — 방향 분출 대기", c: "" });
     else if (m.retest_level) items.push({ t: "↩ " + nameOf(c) + " 리테스트 " + nf(m.retest_level, 2) + " — 지지 확인 시 진입", c: "" });
+    if (m.tide_ok === false) items.push({ t: "⚠ " + nameOf(c) + " 주봉 조류 " + m.tide_count + "/3 — 단기 신호 신뢰 낮음", c: "warn" });
     if (m.weak_breakout) items.push({ t: "⚠ " + nameOf(c) + " 돌파 거래량이 직전 고점 때보다 적다 — 거짓 돌파 주의", c: "warn" });
   });
   ((s && s.vol_lead) || []).slice(0, 5).forEach(function (r) {
@@ -499,6 +503,7 @@ function renderChartMetrics(c) {
     ["이격도(20)", m.disparity20 == null ? "—" : m.disparity20 + " (" + (m.disparity20_pctile == null ? "—" : m.disparity20_pctile + "%ile") + ")"],
     ["하이킨아시(일봉)", haText(m)],
     ["하이킨아시(주봉)", m.ha_week_color ? (m.ha_week_color === "up" ? "양봉 " : "음봉 ") + m.ha_week_streak + "주 (이번 주 진행 중)" : "—"],
+    ["주봉 제1스크린", m.tide_count == null ? "— (주봉 자료 부족)" : m.tide_count + "/3 · 20주선 " + (m.w_above_ma20 ? "위" : "아래") + " · 20주선 " + (m.w_ma20_rising ? "상승" : "하락") + " · MACD-H " + (m.w_macd_hist_rising ? "상승" : "하락") + (m.w_macd_hist_pos ? "(0선 위)" : "(0선 아래)")],
     ["3박자", m.triple_count == null ? "—" : m.triple_count + "/3" + (m.triple_ok ? " ✓" : "") + " (HA 양봉·정배열·거래량 1.5배)"],
     ["200일선 이격도", m.disparity200 == null ? "—" : m.disparity200 + " (" + (m.disparity200_pctile == null ? "—" : m.disparity200_pctile + "%ile") + ")"],
     ["그랜빌 국면", m.granville_label || "해당 없음"],
@@ -562,6 +567,7 @@ function evalPosition(p) {
   if (m) {
     if (m.topping_alert) alerts.push("천정 패턴 발생 — 분할 청산 검토");
     if (m.distribution_alert) alerts.push("고점 대량거래 분산 경보");
+    if (m.w_ma20_rising === false) alerts.push("20주선 하락 — 큰 방향이 꺾였다");
     if (m.ha_strong_down) alerts.push("하이킨아시 윗꼬리 없는 음봉 — 추세 이탈 경계");
     else if (m.ha_doji && m.ha_color === "up") alerts.push("하이킨아시 몸통 축소 — 전환 경계");
     if (m.granville === "S1") alerts.push("200일선 이격 과열 — 분할 매도 검토");

@@ -42,6 +42,7 @@ MIN_PCT_OF_HIGH = 80      # 52주 고점 대비 80% 이상
 MIN_VOL_RATIO = 2.0       # 20일 평균 거래량 대비 2배 이상
 BREAKOUT_LOOKBACK = 60    # 직전 60거래일 고가 돌파 = 🔥
 MAX_CANDIDATES = 15
+HISTORY_DAYS = 760       # 일봉 조회 기간(달력일). 주봉 MACD 에 52주 이상이 필요해 약 2년을 받는다
 
 
 KRX_HELP = """
@@ -159,7 +160,7 @@ def scan(date: str) -> list[dict]:
     top = snap.sort_values("거래대금", ascending=False).head(TOP_BY_VALUE)
     print(f"거래대금 상위 {len(top)}종목 정밀 스캔…")
 
-    frm = (dt.datetime.strptime(date, "%Y%m%d") - dt.timedelta(days=400)).strftime("%Y%m%d")
+    frm = (dt.datetime.strptime(date, "%Y%m%d") - dt.timedelta(days=HISTORY_DAYS)).strftime("%Y%m%d")
     candidates = []
     wedges = []
     vol_lead = []   # 횡보 중 거래량만 늘어난 종목 (돌파 준비 신호)

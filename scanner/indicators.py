@@ -324,6 +324,10 @@ def compute(df: pd.DataFrame, market: str = "us", extra: dict | None = None) -> 
     m["triple_ok"] = bool(m.get("ha_no_lower_wick") and m.get("ma_aligned_bull") and m.get("vol_confirmed"))
     m["triple_count"] = int(bool(m.get("ha_no_lower_wick"))) + int(bool(m.get("ma_aligned_bull"))) + int(bool(m.get("vol_confirmed")))
 
+    # ── 주봉 제1스크린: 20주선 위 · 20주선 상승 · 주봉 MACD 히스토그램 상승 ─
+    import tide
+    m.update(tide.compute(df))
+
     # ── 패턴 ──────────────────────────────────────────────────────
     m.update(detect_patterns(df))
     return m
