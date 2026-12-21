@@ -20,6 +20,7 @@ import time
 
 # 보유 종목 수에 비례해 시세 조회가 늘어난다. 스캔 시간이 무한정 늘어나지 않도록 막는다.
 MAX_HOLDINGS = 30
+HISTORY_DAYS = 760   # scan_kr.HISTORY_DAYS 와 같은 값 (주봉 MACD 에 52주 이상 필요)
 
 
 def held_tickers(market: str) -> list[str]:
@@ -62,7 +63,7 @@ def fetch_kr(tickers: list[str], date: str, skip: set[str], stock=None) -> tuple
         from pykrx import stock
 
     entries, frames = [], {}
-    frm = (dt.datetime.strptime(date, "%Y%m%d") - dt.timedelta(days=400)).strftime("%Y%m%d")
+    frm = (dt.datetime.strptime(date, "%Y%m%d") - dt.timedelta(days=HISTORY_DAYS)).strftime("%Y%m%d")
     for t in tickers:
         if t in skip:
             continue
@@ -131,6 +132,18 @@ def summarize(entries: list[dict]) -> list[str]:
             warn.append("역배열")
         if m.get("close") is not None and m.get("ma20") is not None and m["close"] < m["ma20"]:
             warn.append("20일선 이탈")
+        if m.get("w_ma20_rising") is False:
+            warn.append("20주선 하락")
+        if m.get("ha_strong_down"):
+            warn.append("하이킨아시 윗꼬리 없는 음봉")
+        elif m.get("ha_doji") and m.get("ha_color") == "up":
+            warn.append("하이킨아시 전환 경계")
+        if m.get("granville") == "S1":
+            warn.append("200일선 이격 과열(분할 매도 검토)")
+        if m.get("granville") == "S2":
+            warn.append("200일선 이탈")
+        if m.get("vol_quadrant") == "up_dec":
+            warn.append("상승·거래량 감소")
         if warn:
             lines.append(f"⚠️ {c.get('name', c['ticker'])} — {' · '.join(warn)}")
     return lines
