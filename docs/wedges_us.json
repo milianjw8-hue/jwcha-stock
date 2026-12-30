@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-29 12:48 KST",
+ "asof": "2026-12-30 10:59 KST",
  "market_ok": true,
  "universe_count": 130,
  "scope": "S&P 500 + Nasdaq-100 유니버스 · 60거래일 이상",
@@ -35,7 +35,7 @@
    "range_contraction_pct": 82.4,
    "volume_dryup": true,
    "volume_dryup_ratio": 0.81,
-   "volume_vs_20d": 0.53,
+   "volume_vs_20d": 0.54,
    "ticker": "NVDA",
    "name": "NVDA",
    "market": "us"
@@ -161,7 +161,7 @@
    "range_contraction_pct": 61.8,
    "volume_dryup": true,
    "volume_dryup_ratio": 0.81,
-   "volume_vs_20d": 0.86,
+   "volume_vs_20d": 0.87,
    "ticker": "AMAT",
    "name": "AMAT",
    "market": "us"
@@ -287,7 +287,7 @@
    "range_contraction_pct": 50.7,
    "volume_dryup": true,
    "volume_dryup_ratio": 0.83,
-   "volume_vs_20d": 0.5,
+   "volume_vs_20d": 0.51,
    "ticker": "KO",
    "name": "KO",
    "market": "us"

@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-29 12:48 KST",
+ "asof": "2026-12-30 10:59 KST",
  "market_ok": true,
  "candidates": [
   {
@@ -476,8 +476,8 @@
       "kind": "support"
      },
      {
-      "price": 777.1837,
-      "touches": 7,
+      "price": 772.456,
+      "touches": 5,
       "kind": "support"
      },
      {
@@ -956,7 +956,7 @@
     "open": 256.6,
     "high": 259.69,
     "low": 252.73,
-    "volume": 4845900.0,
+    "volume": 4863300.0,
     "bars": 500,
     "ma5": 257.114,
     "ma10": 247.603,
