@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-30 02:12 KST",
+ "asof": "2026-12-31 01:55 KST",
  "n_tranches": 6,
  "pyramid": [
   1.0,
@@ -13,12 +13,12 @@
   {
    "symbol": "VOO",
    "label": "VOO",
-   "close": 679.22,
-   "chg_pct": -0.21,
+   "close": 676.87,
+   "chg_pct": -0.35,
    "anchor": 714.0173,
    "anchor_type": "high",
-   "ma20": 663.1616,
-   "ma200": 674.0548,
+   "ma20": 663.4656,
+   "ma200": 674.4291,
    "below_ma200": false,
    "gap_effective": 0.035,
    "up_day": false,
@@ -68,12 +68,12 @@
   {
    "symbol": "QQQ",
    "label": "QQQ",
-   "close": 678.67,
-   "chg_pct": -0.32,
+   "close": 674.72,
+   "chg_pct": -0.58,
    "anchor": 758.3365,
    "anchor_type": "high",
-   "ma20": 657.5602,
-   "ma200": 687.0512,
+   "ma20": 658.4461,
+   "ma200": 687.4714,
    "below_ma200": true,
    "gap_effective": 0.075,
    "up_day": false,
@@ -123,12 +123,12 @@
   {
    "symbol": "SCHD",
    "label": "SCHD",
-   "close": 34.93,
-   "chg_pct": 0.32,
+   "close": 34.97,
+   "chg_pct": 0.11,
    "anchor": 35.925,
    "anchor_type": "high",
-   "ma20": 34.5406,
-   "ma200": 32.6768,
+   "ma20": 34.5311,
+   "ma200": 32.7025,
    "below_ma200": false,
    "gap_effective": 0.028,
    "up_day": true,
@@ -178,12 +178,12 @@
   {
    "symbol": "KRW=X",
    "label": "USD/KRW",
-   "close": 1337.28,
-   "chg_pct": 0.01,
-   "anchor": 1366.1206,
+   "close": 1333.58,
+   "chg_pct": 0.23,
+   "anchor": 1366.227,
    "anchor_type": "mean",
-   "ma20": 1329.5475,
-   "ma200": 1421.1141,
+   "ma20": 1329.516,
+   "ma200": 1420.2617,
    "below_ma200": true,
    "gap_effective": 0.018,
    "up_day": true,
@@ -194,37 +194,37 @@
    "levels": [
     {
      "k": 1,
-     "price": 1341.5304,
+     "price": 1341.635,
      "reached": true,
      "weight": 1.0
     },
     {
      "k": 2,
-     "price": 1316.9402,
+     "price": 1317.0429,
      "reached": false,
      "weight": 1.1
     },
     {
      "k": 3,
-     "price": 1292.35,
+     "price": 1292.4508,
      "reached": false,
      "weight": 1.2
     },
     {
      "k": 4,
-     "price": 1267.7599,
+     "price": 1267.8587,
      "reached": false,
      "weight": 1.3
     },
     {
      "k": 5,
-     "price": 1243.1697,
+     "price": 1243.2666,
      "reached": false,
      "weight": 1.45
     },
     {
      "k": 6,
-     "price": 1218.5795,
+     "price": 1218.6745,
      "reached": false,
      "weight": 1.6
     }
