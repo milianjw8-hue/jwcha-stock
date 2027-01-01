@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-31 01:55 KST",
+ "asof": "2027-01-01 02:06 KST",
  "n_tranches": 6,
  "pyramid": [
   1.0,
@@ -13,14 +13,14 @@
   {
    "symbol": "VOO",
    "label": "VOO",
-   "close": 676.87,
-   "chg_pct": -0.35,
+   "close": 670.86,
+   "chg_pct": -0.89,
    "anchor": 714.0173,
    "anchor_type": "high",
-   "ma20": 663.4656,
-   "ma200": 674.4291,
-   "below_ma200": false,
-   "gap_effective": 0.035,
+   "ma20": 663.1456,
+   "ma200": 674.7431,
+   "below_ma200": true,
+   "gap_effective": 0.0525,
    "up_day": false,
    "active_k": 1,
    "buy_signal": false,
@@ -29,37 +29,37 @@
    "levels": [
     {
      "k": 1,
-     "price": 689.0267,
+     "price": 676.5314,
      "reached": true,
      "weight": 1.0
     },
     {
      "k": 2,
-     "price": 664.0361,
+     "price": 639.0455,
      "reached": false,
      "weight": 1.1
     },
     {
      "k": 3,
-     "price": 639.0455,
+     "price": 601.5596,
      "reached": false,
      "weight": 1.2
     },
     {
      "k": 4,
-     "price": 614.0549,
+     "price": 564.0737,
      "reached": false,
      "weight": 1.3
     },
     {
      "k": 5,
-     "price": 589.0643,
+     "price": 526.5878,
      "reached": false,
      "weight": 1.45
     },
     {
      "k": 6,
-     "price": 564.0737,
+     "price": 489.1019,
      "reached": false,
      "weight": 1.6
     }
@@ -68,12 +68,12 @@
   {
    "symbol": "QQQ",
    "label": "QQQ",
-   "close": 674.72,
-   "chg_pct": -0.58,
+   "close": 669.63,
+   "chg_pct": -0.75,
    "anchor": 758.3365,
    "anchor_type": "high",
-   "ma20": 658.4461,
-   "ma200": 687.4714,
+   "ma20": 658.4854,
+   "ma200": 687.8331,
    "below_ma200": true,
    "gap_effective": 0.075,
    "up_day": false,
@@ -123,16 +123,16 @@
   {
    "symbol": "SCHD",
    "label": "SCHD",
-   "close": 34.97,
-   "chg_pct": 0.11,
+   "close": 34.71,
+   "chg_pct": -0.74,
    "anchor": 35.925,
    "anchor_type": "high",
-   "ma20": 34.5311,
-   "ma200": 32.7025,
+   "ma20": 34.514,
+   "ma200": 32.7266,
    "below_ma200": false,
    "gap_effective": 0.028,
-   "up_day": true,
-   "active_k": 0,
+   "up_day": false,
+   "active_k": 1,
    "buy_signal": false,
    "target_pct": 0.035,
    "core_frac": 0.6,
@@ -140,7 +140,7 @@
     {
      "k": 1,
      "price": 34.9191,
-     "reached": false,
+     "reached": true,
      "weight": 1.0
     },
     {
@@ -178,12 +178,12 @@
   {
    "symbol": "KRW=X",
    "label": "USD/KRW",
-   "close": 1333.58,
+   "close": 1333.61,
    "chg_pct": 0.23,
-   "anchor": 1366.227,
+   "anchor": 1366.2271,
    "anchor_type": "mean",
-   "ma20": 1329.516,
-   "ma200": 1420.2617,
+   "ma20": 1329.5175,
+   "ma200": 1420.2619,
    "below_ma200": true,
    "gap_effective": 0.018,
    "up_day": true,
